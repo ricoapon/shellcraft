@@ -1,0 +1,48 @@
+{
+  "name": "@shellcraft/language",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "development": "./src/index.ts",
+      "default": "./dist/index.js"
+    },
+    "./monaco": {
+      "types": "./dist/monaco.d.ts",
+      "development": "./src/monaco.ts",
+      "default": "./dist/monaco.js"
+    }
+  },
+  "files": [
+    "dist",
+    "src",
+    "scripts"
+  ],
+  "dependencies": {
+    "chevrotain": "^13.2.0",
+    "re2js": "^2.10.0"
+  },
+  "peerDependencies": {
+    "monaco-editor": "^0.56.0"
+  },
+  "peerDependenciesMeta": {
+    "monaco-editor": {
+      "optional": true
+    }
+  },
+  "scripts": {
+    "build": "tsc -b",
+    "typecheck": "tsc -p tsconfig.check.json",
+    "test": "vitest run --config vitest.config.ts",
+    "test:watch": "vitest --config vitest.config.ts",
+    "run": "npm run build && node scripts/run.mjs"
+  },
+  "devDependencies": {
+    "@types/node": "^24.19.2",
+    "monaco-editor": "^0.56.0",
+    "typescript": "^5.9.3",
+    "vitest": "^4.1.12"
+  }
+}

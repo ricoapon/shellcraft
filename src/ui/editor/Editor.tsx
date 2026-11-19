@@ -1,10 +1,15 @@
 import { useEffect, useEffectEvent, useRef, useState } from 'react';
 import * as monaco from 'monaco-editor';
-import { setInspector } from './language';
-import type { Inspect } from './language';
+import { registerShellcraftLanguage } from '@shellcraft/language/monaco';
+import type { Inspect } from '@shellcraft/language/monaco';
 import EditorWorker from 'monaco-editor/editor/editor.worker.js?worker';
 import JsonWorker from 'monaco-editor/language/json/json.worker.js?worker';
 import type { WorkstationSettings } from '../../game/engine';
+import { gameTypes } from '../../core/language';
+
+const editorLanguage = registerShellcraftLanguage(monaco, { types: Object.keys(gameTypes) });
+const { setInspector } = editorLanguage;
+if (import.meta.hot) import.meta.hot.dispose(() => editorLanguage.dispose());
 
 const vimCommands = new WeakMap<object, (name: string, args: string) => void>();
 

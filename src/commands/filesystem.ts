@@ -1,5 +1,6 @@
 import { stringArguments, type Command } from './command';
-import { fileType, list, nothing, string } from '../runtime/types';
+import { list, nothing, string } from '@shellcraft/language';
+import { gameTypes } from '../core/language';
 export const filesystemCommands: readonly Command[] = [
   {
     name: 'pwd',
@@ -19,7 +20,7 @@ export const filesystemCommands: readonly Command[] = [
         completion: [{ kind: 'path', scope: 'host' }],
         parameters: [string],
         minimum: 0,
-        result: list(fileType),
+        result: list(gameTypes.File),
       },
     ],
     execute(args, system) {

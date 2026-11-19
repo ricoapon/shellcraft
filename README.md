@@ -40,9 +40,9 @@ IndexedDB saves files, stars, the active level, and editor drafts. Terminal outp
 
 ## Implementation
 
-- `src/runtime/`: Chevrotain grammar, type checker, bounded interpreter, shared language tools and value renderer.
+- `packages/language/`: independent `@shellcraft/language` workspace with the grammar, type checker, interpreter, generic tools, value commands, and optional Monaco integration.
 - `src/commands/`: game commands, one registry, and the `CommandSystem` backend boundary.
-- `src/commands/values/`: native string/list/JSON commands, registered through the same interface.
+- `src/core/language.ts`: game-provided `File` type and workspace import policy.
 - `src/core/`: virtual filesystem, navigation, and persistent-in-memory REPL.
 - `src/game/`: levels, verification environments, worker, and saves.
 - `src/ui/`: xterm and Monaco/Vim workstation.
@@ -55,6 +55,12 @@ Regex matching uses **[RE2JS](https://github.com/le0pard/re2js)** with [RE2 synt
 ## Browser-free testing
 
 Run `npm --silent run game -- --json -c "mission start files-1" -c "ls /notes"` for structured responses from the real game without a browser. Use `--jsonl` for a persistent AI/tool session, `--script` for local source, and `--state` only when an explicit test save is wanted. See [testing guide](docs/testing.md).
+
+## Language package
+
+The language is a private npm workspace in this repository. Root `npm ci`, `npm run dev`, `npm run build`, `npm test`, and `npm run typecheck` still handle the whole project. Development watches language source directly; production builds compile the package before the game.
+
+Use `npm test --workspace @shellcraft/language` for independent language tests, or `npm run language -- packages/language/tests/fixtures/control-flow.sc` to run a local script without a game session. See the [language package guide](packages/language/README.md) for its host interface, Monaco entry point, and script fixtures.
 
 ## Checks
 
@@ -69,7 +75,7 @@ npm run format:check
 
 ## GitHub Pages deployment
 
-In the repository's Settings > Pages, select **GitHub Actions** as the build source once. Pushes to main then run .github/workflows/deploy-to-gh-pages.yml: npm ci, formatting, the full test suite, and the production build (including TypeScript checks). Only a successful build is uploaded from dist and deployed. It uses Node.js 24 and GitHub's Pages artifact/deployment actions; no personal access token or gh-pages branch is needed.
+In the repository's Settings > Pages, select **GitHub Actions** as the build source once. Pushes to main then run .github/workflows/build-and-deploy-to-gh-pages.yml: npm ci, formatting, the full test suite, and the production build (including TypeScript checks). Only a successful build is uploaded from dist and deployed. It uses Node.js 24 and GitHub's Pages artifact/deployment actions; no personal access token or gh-pages branch is needed.
 
 The workflow reads the configured Pages base path, so project assets work under /shellcraft/ and custom-domain sites can use /. For a local project-path build, set VITE_BASE_PATH=/shellcraft/ before npm run build; ordinary local builds use /.
 

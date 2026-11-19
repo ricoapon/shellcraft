@@ -1,5 +1,5 @@
 import type { Command } from './command';
-import { string } from '../runtime/types';
+import { string } from '@shellcraft/language';
 import { buildVersion } from '../version';
 
 export const version: Command = {

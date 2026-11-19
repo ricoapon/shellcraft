@@ -17,7 +17,7 @@ export interface GameRequest {
   payload?: unknown;
 }
 export interface GameResponse {
-  language?: import('../runtime/tools').LanguageTools;
+  language?: import('@shellcraft/language').LanguageTools;
   id?: number;
   ok: boolean;
   error?: string;

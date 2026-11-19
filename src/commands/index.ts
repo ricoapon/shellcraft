@@ -12,7 +12,7 @@ import { clear } from './clear';
 import { help } from './help';
 import { filesystemCommands } from './filesystem';
 import type { Command } from './command';
-import { valueCommands } from './values';
+import { valueCommands } from '@shellcraft/language';
 import { hostname } from './hostname';
 import { version } from './version';
 export const builtinCommands: readonly Command[] = [
@@ -31,5 +31,8 @@ export const builtinCommands: readonly Command[] = [
   ...filesystemCommands,
   hostname,
   version,
-  ...valueCommands,
+  ...valueCommands.map((command): Command => ({
+    ...command,
+    execute: (args, _system, type) => command.execute(args, type),
+  })),
 ];

@@ -6,10 +6,10 @@ import { CommandHistory } from './history';
 
 import type { TranscriptEntry } from '../core/shell';
 import type { EngineReply } from '../game/engine';
-import type { LanguageTools } from '../runtime/tools';
-import { isIncomplete } from '../runtime/syntax';
-import { terminalCompletionEdit } from '../runtime/completion';
-import { highlightSource } from '../runtime/highlight';
+import type { LanguageTools } from '@shellcraft/language';
+import { isIncomplete } from '@shellcraft/language';
+import { terminalCompletionEdit } from '@shellcraft/language';
+import { highlightSource } from '@shellcraft/language';
 import '@xterm/xterm/css/xterm.css';
 
 interface Props {

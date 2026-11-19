@@ -1,6 +1,6 @@
 import type { Command, CommandInfo, CommandResult } from './command';
 import type { CommandSystem } from './system';
-import type { Type, Value } from '../runtime/types';
+import type { Type, Value } from '@shellcraft/language';
 
 /** The same registry drives execution, help, and reserved command names. */
 export class CommandRegistry {

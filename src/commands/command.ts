@@ -1,6 +1,9 @@
 import type { CommandSystem } from './system';
-import type { NativeCommand, Type, Value } from '../runtime/types';
-import { nothing, string } from '../runtime/types';
+import type { NativeCommand, Type, Value } from '@shellcraft/language';
+import { nothing, string } from '@shellcraft/language';
+import type { CommandInfo } from '@shellcraft/language';
+export { commandHelp } from '@shellcraft/language';
+export type { CommandInfo } from '@shellcraft/language';
 export interface CommandResult {
   error?: string;
   values?: Value[];
@@ -9,13 +12,6 @@ export interface CommandResult {
   clearScreen?: true;
   action?: 'export' | 'import' | 'reset';
 }
-export interface CommandInfo {
-  readonly name: string;
-  readonly description?: string;
-  readonly details?: string;
-  readonly usage?: string;
-  readonly example?: string;
-}
 export interface Command extends CommandInfo, NativeCommand {
   unlocked?(system: CommandSystem): boolean;
   execute(
@@ -23,14 +19,6 @@ export interface Command extends CommandInfo, NativeCommand {
     system: CommandSystem,
     typeArgument?: Type,
   ): CommandResult | Promise<CommandResult>;
-}
-export function commandHelp(command: CommandInfo): string[] {
-  return [
-    'Usage: ' + (command.usage ?? command.name),
-    ...(command.description ? [command.description] : []),
-    ...(command.details ? [command.details] : []),
-    ...(command.example ? ['Example: ' + command.example] : []),
-  ];
 }
 export const textSignature = (minimum = 0, maximum = minimum, terminalOnly = false) => ({
   parameters: Array.from({ length: maximum }, () => string),

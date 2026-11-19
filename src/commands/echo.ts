@@ -1,5 +1,5 @@
 import type { Command } from './command';
-import { generic } from '../runtime/types';
+import { generic } from '@shellcraft/language';
 export const echo: Command = {
   name: 'echo',
   usage: 'echo <value>',

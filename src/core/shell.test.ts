@@ -3,7 +3,7 @@ import { Shell, MAX_ENTRIES } from './shell';
 import type { ShellState } from './shell';
 import { GameEngine } from '../game/engine';
 import { builtinCommands } from '../commands';
-import { nothing } from '../runtime/types';
+import { nothing } from '@shellcraft/language';
 describe('shared shell', () => {
   const make = () => new Shell(builtinCommands, new GameEngine().system);
   it('keeps prior transcript immutable and captures structured results', async () => {

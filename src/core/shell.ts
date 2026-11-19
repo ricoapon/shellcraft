@@ -2,10 +2,11 @@ import { CommandRegistry } from '../commands/registry';
 import { commandHelp } from '../commands/command';
 import type { Command, CommandInfo, CommandResult } from '../commands/command';
 import type { CommandSystem } from '../commands/system';
-import { LanguageSession } from '../runtime/interpreter';
-import { formatValue } from '../runtime/format';
-import type { TypeNode } from '../runtime/ast';
-import type { Value } from '../runtime/types';
+import { LanguageSession } from '@shellcraft/language';
+import { formatValue } from '@shellcraft/language';
+import type { TypeNode } from '@shellcraft/language';
+import type { Value } from '@shellcraft/language';
+import { gameTypes, resolveGameImport } from './language';
 export interface TranscriptEntry {
   readonly host?: string;
   readonly input: string;
@@ -50,6 +51,8 @@ export class Shell {
       commands: { list: () => this.available() },
     });
     const host = {
+      types: gameTypes,
+      resolveImport: resolveGameImport,
       commands: () => {
         const visible = new Set(this.registry.available().map((command) => command.name));
         return this.registry.definitions().map((command) => ({
@@ -61,7 +64,7 @@ export class Shell {
       },
       read,
       display: (value: Value) => this.display(value),
-      invoke: async (name: string, args: Value[], type?: import('../runtime/types').Type) => {
+      invoke: async (name: string, args: Value[], type?: import('@shellcraft/language').Type) => {
         const result = await this.registry.execute(name, args, type);
         if (result.clearScreen) this.effects.clearScreen = true;
         if (result.action) this.effects.action = result.action;

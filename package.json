@@ -4,13 +4,12 @@
   "private": true,
   "type": "module",
   "dependencies": {
+    "@shellcraft/language": "0.1.0",
     "@xterm/addon-fit": "^0.10.0",
     "@xterm/xterm": "^5.5.0",
-    "chevrotain": "^13.2.0",
     "dexie": "^4.4.7",
     "monaco-editor": "^0.56.0",
     "monaco-vim": "^0.4.4",
-    "re2js": "^2.10.0",
     "react": "^19.2.0",
     "react-dom": "^19.2.0",
     "xterm-readline": "^2.0.0"
@@ -27,17 +26,21 @@
   },
   "scripts": {
     "dev": "vite",
-    "build": "tsc --noEmit && vite build",
+    "build": "npm run typecheck && vite build",
     "preview": "vite preview",
-    "typecheck": "tsc --noEmit",
-    "test": "vitest run",
-    "test:watch": "vitest",
-    "format": "prettier --write .github src tests scripts README.md AGENTS.md docs/implementation.md docs/player-guidance-review.md docs/language-spec.md docs/language-migration.md docs/testing.md vite.config.ts",
-    "format:check": "prettier --check .github src tests scripts README.md AGENTS.md docs/implementation.md docs/player-guidance-review.md docs/language-spec.md docs/language-migration.md docs/testing.md vite.config.ts",
+    "typecheck": "tsc -b && npm run typecheck --workspace @shellcraft/language",
+    "test": "vitest run --config vitest.config.ts",
+    "test:watch": "vitest --config vitest.config.ts",
+    "format": "prettier --write .github src packages tests scripts README.md AGENTS.md docs/implementation.md docs/player-guidance-review.md docs/language-spec.md docs/language-migration.md docs/testing.md vite.config.ts vitest.config.ts package.json tsconfig.json",
+    "format:check": "prettier --check .github src packages tests scripts README.md AGENTS.md docs/implementation.md docs/player-guidance-review.md docs/language-spec.md docs/language-migration.md docs/testing.md vite.config.ts vitest.config.ts package.json tsconfig.json",
     "game": "node scripts/test-game.mjs",
-    "make:showcase": "node scripts/create-showcase.mjs"
+    "make:showcase": "node scripts/create-showcase.mjs",
+    "language": "npm run build --workspace @shellcraft/language && node packages/language/scripts/run.mjs"
   },
   "overrides": {
     "dompurify": "^3.4.18"
-  }
+  },
+  "workspaces": [
+    "packages/*"
+  ]
 }

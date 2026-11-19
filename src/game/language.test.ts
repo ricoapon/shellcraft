@@ -1,5 +1,20 @@
 import { expect, it } from 'vitest';
 import { GameEngine } from './engine';
+
+it('supplies File and restricts imports to the personal workspace', async () => {
+  const game = new GameEngine();
+  game.world.home.filesystem.writeFile(
+    '/home/lib.sc',
+    'def label [file: File] -> string { return $file.name }',
+  );
+  const result = await game.execute('use /home/lib.sc; echo (label (ls /home)[0])');
+  expect(result.error).toBeUndefined();
+  expect(result.output.length).toBeGreaterThan(0);
+  const blocked = await game.execute('write /home/no-import-effect "bad"; use /elsewhere.sc');
+  expect(blocked.error).toContain('Imports must stay under /home.');
+  expect(() => game.world.home.filesystem.readFile('/home/no-import-effect')).toThrow();
+  expect((await game.execute('type File = string')).error).toContain('Duplicate type');
+});
 it('keeps script variables and functions alive across mission transitions', async () => {
   const g = new GameEngine();
   g.world.home.filesystem.writeFile(

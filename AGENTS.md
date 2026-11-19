@@ -44,7 +44,8 @@
 
 ## Shared language and testing
 
-- Game commands and native value operations share the Command interface, typed signatures, help, and registry. Put pure value operations under src/commands/values, generally one named operation per file. Do not introduce another function dispatcher.
+- Game commands and native value operations share typed signatures, help metadata, and the game's command registry. Put pure value operations under packages/language/src/commands/values, generally one named operation per file; adapt their execution to CommandSystem in src/commands/index.ts. Do not introduce another game function dispatcher.
+- The @shellcraft/language workspace owns syntax, checking, execution, generic tooling, value operations, and optional Monaco integration. It must not import game or UI code. The game supplies named types, import resolution/authorization, and completion data through the host/tooling interfaces. Import the package through its public exports.
 - Use Chevrotain for language syntax and RE2JS for player-provided regex patterns. Do not add a parallel shell parser or custom regex engine.
 - Prefer the browser-free driver for language, command, mission, and save checks: npm --silent run game -- --json -c "mission start files-1" -c "ls /notes".
 - Use --jsonl to keep a test session open. Requests support command, script, analyze, inspect, snapshot, and reset; responses include errors, rendered output, raw values, and the current view. See docs/testing.md.

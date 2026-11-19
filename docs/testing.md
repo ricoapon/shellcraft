@@ -1,5 +1,27 @@
 # Browser-free game testing
 
+## Independent language tests and scripts
+
+`npm test` runs both game tests and the independent language suite. To focus on
+the language workspace, use `npm test --workspace @shellcraft/language`; use
+`npm run test:watch --workspace @shellcraft/language` for its watch mode.
+The package tests use small hosts without GameEngine, browser storage, or UI code.
+
+Run a local `.sc` script without creating a game environment:
+
+```sh
+npm run language -- packages/language/tests/fixtures/control-flow.sc
+```
+
+This console host supplies echo, native value commands, script arguments, and
+local source imports. Additional arguments after the filename appear in `$args`.
+Its imports resolve relative to the importing local source file. It has no game
+commands or virtual filesystem. The game host separately supplies File, workspace
+import restrictions, and mission/host/path completion data. Script fixtures and
+the package API are described in packages/language/README.md.
+
+## Game driver
+
 The driver runs the real GameEngine, language, commands, and renderer in Node through Vite's TypeScript loader. It uses an isolated in-memory game, never browser IndexedDB. No web server or browser is started.
 
 ## Command sequences

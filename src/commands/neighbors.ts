@@ -1,11 +1,16 @@
 import { stringArguments, type Command } from './command';
-import { list, string } from '../runtime/types';
+import { list, string } from '@shellcraft/language';
 export const neighbors: Command = {
   name: 'neighbors',
   usage: 'neighbors [host]',
   description: 'Discover connected hosts.',
   signatures: [
-    { completion: [{ kind: 'host' }], parameters: [string], minimum: 0, result: list(string) },
+    {
+      completion: [{ kind: 'provider', name: 'host' }],
+      parameters: [string],
+      minimum: 0,
+      result: list(string),
+    },
   ],
   unlocked: (system) => system.mission.current()?.kind === 'network',
   execute: (args, system) => ({

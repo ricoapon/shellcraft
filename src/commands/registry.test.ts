@@ -1,7 +1,7 @@
 import { expect, it } from 'vitest';
 import { CommandRegistry } from './registry';
 import { GameEngine } from '../game/engine';
-import { nothing, string } from '../runtime/types';
+import { nothing, string } from '@shellcraft/language';
 it('checks live availability and preserves structured results', async () => {
   let unlocked = false,
     calls = 0;
@@ -9,7 +9,7 @@ it('checks live availability and preserves structured results', async () => {
     name: 'example',
     signatures: [{ parameters: [string], result: string }],
     unlocked: () => unlocked,
-    execute(args: readonly import('../runtime/types').Value[]) {
+    execute(args: readonly import('@shellcraft/language').Value[]) {
       calls++;
       return { value: args[0] };
     },

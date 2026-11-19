@@ -1,5 +1,5 @@
 import { stringArguments, type Command } from './command';
-import { list, string } from '../runtime/types';
+import { list, string } from '@shellcraft/language';
 import { guideSections } from '../content/guide';
 export const guide: Command = {
   name: 'guide',

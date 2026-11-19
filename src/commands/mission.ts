@@ -1,5 +1,5 @@
 import { stringArguments, type Command } from './command';
-import { bool, list, nothing, number, record, string } from '../runtime/types';
+import { bool, list, nothing, number, record, string } from '@shellcraft/language';
 const levelType = record({
   id: string,
   title: string,
@@ -24,7 +24,12 @@ export const mission: Command = {
       result: list(levelType),
       completion: [{ kind: 'choices', values: ['files', 'network'] }],
     },
-    { prefix: ['start'], parameters: [string], result: nothing, completion: [{ kind: 'mission' }] },
+    {
+      prefix: ['start'],
+      parameters: [string],
+      result: nothing,
+      completion: [{ kind: 'provider', name: 'mission' }],
+    },
     ...['reset', 'leave'].map((word) => ({ prefix: [word], parameters: [], result: nothing })),
     ...['briefing', 'hint'].map((word) => ({ prefix: [word], parameters: [], result: string })),
     { prefix: ['status'], parameters: [], result: record({ id: string, status: string }) },

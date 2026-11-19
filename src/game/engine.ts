@@ -1,5 +1,5 @@
 import { Shell } from '../core/shell';
-import { languageTools } from '../runtime/tools';
+import { languageTools } from '@shellcraft/language';
 import { resolvePath } from '../core/path';
 import { builtinCommands } from '../commands';
 import type { CommandSystem } from '../commands/system';
@@ -26,7 +26,7 @@ export interface EngineSnapshot {
 }
 export interface EngineReply {
   error?: string;
-  values?: import('../runtime/types').Value[];
+  values?: import('@shellcraft/language').Value[];
   output: readonly string[];
   clearScreen?: true;
   host: string;
@@ -92,7 +92,7 @@ export class GameEngine {
   }
   async execute(input: string): Promise<EngineReply> {
     this.output = [];
-    let values: import('../runtime/types').Value[] = [];
+    let values: import('@shellcraft/language').Value[] = [];
     let clearScreen: true | undefined,
       action: EngineReply['action'],
       errorMessage: string | undefined;
@@ -309,14 +309,20 @@ export class GameEngine {
       analyze: (source, path, terminal) =>
         this.terminal.language.analyze(source, path, terminal ? 'terminal' : 'script'),
       commands: this.terminal.available(),
-      hosts:
-        this.campaign.progress.active?.discovered.filter((id) =>
-          this.world.host.neighbors.has(id),
-        ) ?? [],
-      missions: this.system.mission
-        .list()
-        .filter((level) => level.available)
-        .map((level) => level.id),
+      values: (name) => {
+        if (name === 'host')
+          return (
+            this.campaign.progress.active?.discovered
+              .filter((id) => this.world.host.neighbors.has(id))
+              .map((value) => ({ value, detail: 'discovered host' })) ?? []
+          );
+        if (name === 'mission')
+          return this.system.mission
+            .list()
+            .filter((level) => level.available)
+            .map((level) => ({ value: level.id, detail: 'available mission' }));
+        return [];
+      },
       paths: (prefix, target, sourcePath) => {
         try {
           const slash = prefix.lastIndexOf('/'),
