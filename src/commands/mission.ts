@@ -10,6 +10,8 @@ const levelType = record({
 });
 export const mission: Command = {
   name: 'mission',
+  category: 'Missions',
+  examples: [{ description: 'Inspect available file missions', source: 'mission list files' }],
   description: 'Choose levels and submit solutions.',
   usage:
     'mission [list [files|network] | start <id> | reset | leave | briefing | hint | status | submit <answer> | submit --script <path> [seed]]',
@@ -19,6 +21,7 @@ export const mission: Command = {
     { parameters: [], result: list(levelType) },
     {
       prefix: ['list'],
+      parameterDocs: [{ name: 'group', description: 'Optional branch: files or network.' }],
       parameters: [string],
       minimum: 0,
       result: list(levelType),
@@ -26,6 +29,7 @@ export const mission: Command = {
     },
     {
       prefix: ['start'],
+      parameterDocs: [{ name: 'id', description: 'An available mission ID from mission list.' }],
       parameters: [string],
       result: nothing,
       completion: [{ kind: 'provider', name: 'mission' }],
@@ -35,13 +39,22 @@ export const mission: Command = {
     { prefix: ['status'], parameters: [], result: record({ id: string, status: string }) },
     {
       prefix: ['submit', '--script'],
+      parameterDocs: [
+        { name: 'path', description: 'Workspace solver script, verified on fresh cases.' },
+        { name: 'seed', description: 'Optional integer seed for one practice case.' },
+      ],
       completion: [{ kind: 'path', scope: 'workspace', extension: '.sc' }],
       parameters: [string, number],
       minimum: 1,
       result: nothing,
       terminalOnly: true,
     },
-    { prefix: ['submit'], parameters: [string], result: bool },
+    {
+      prefix: ['submit'],
+      parameterDocs: [{ name: 'answer', description: 'The answer found in the mission evidence.' }],
+      parameters: [string],
+      result: bool,
+    },
   ],
   async execute(args, system) {
     const action = args[0] ?? 'list',

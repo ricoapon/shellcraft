@@ -2,10 +2,24 @@ import type { ValueCommand } from '../command.js';
 import { number, string } from '../../types.js';
 export const slice: ValueCommand = {
   name: 'slice',
+  category: 'Strings',
+  examples: [
+    { description: 'Extract a substring', source: 'slice 0 5 "hello world"', expected: ['hello'] },
+  ],
   usage: 'slice <start> <end> <text>',
   description: 'Extract a substring.',
   details: 'Unicode code-point indices, start inclusive and end exclusive.',
-  signatures: [{ parameters: [number, number, string], result: string }],
+  signatures: [
+    {
+      parameterDocs: [
+        { name: 'start', description: 'Inclusive Unicode code-point index.' },
+        { name: 'end', description: 'Exclusive Unicode code-point index.' },
+        { name: 'text', description: 'Text to slice.' },
+      ],
+      parameters: [number, number, string],
+      result: string,
+    },
+  ],
   execute: ([start, end, text]) => {
     const chars = Array.from(text as string);
     if (

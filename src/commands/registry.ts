@@ -36,12 +36,14 @@ export class CommandRegistry {
   available(): readonly CommandInfo[] {
     return [...this.commands.values()]
       .filter((command) => command.unlocked?.(this.system) ?? true)
-      .map(({ name, description, details, usage, example }) => ({
+      .map(({ name, description, details, usage, example, examples, category }) => ({
         name,
         description,
         details,
         usage,
         example,
+        examples,
+        category,
       }));
   }
 

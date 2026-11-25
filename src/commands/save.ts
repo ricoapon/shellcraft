@@ -2,6 +2,7 @@ import { commandHelp, stringArguments, type Command } from './command';
 import { list, nothing, string } from '@shellcraft/language';
 export const save: Command = {
   name: 'save',
+  category: 'Workspace',
   usage: 'save [export|import|reset]',
   description: 'Manage your save.',
   details:

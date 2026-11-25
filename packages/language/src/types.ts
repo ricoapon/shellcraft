@@ -81,6 +81,9 @@ export type CompletionTarget =
   | { kind: 'provider'; name: string }
   | { kind: 'choices'; values: readonly string[] };
 export interface Signature {
+  /** Player-facing argument documentation, in the same order as parameters. */
+  parameterDocs?: readonly { name: string; description: string }[];
+  restName?: string;
   /** Declared path/identifier roles allow bare shell arguments and drive completion. */
   completion?: readonly (CompletionTarget | undefined)[];
   parameters: Type[];

@@ -1,1 +1,6 @@
 **/dist/
+docs/site/.vitepress/cache/
+docs/site/.vitepress/.temp/
+docs/site/.generated/
+docs/site/library/
+docs/site/commands/

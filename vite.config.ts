@@ -1,13 +1,17 @@
 import { defineConfig, loadEnv } from 'vite';
 import react from '@vitejs/plugin-react';
+import { documentation } from './scripts/docs';
 export default defineConfig(({ mode }) => {
   const env = loadEnv(mode, '.', 'VITE_');
   const version = env.VITE_BUILD_VERSION || 'development';
+  const base = env.VITE_BASE_PATH || '/';
   return {
-    base: env.VITE_BASE_PATH || '/',
+    base,
+    server: { hmr: { path: '__game_hmr' } },
     define: { __BUILD_VERSION__: JSON.stringify(version) },
     plugins: [
       react(),
+      documentation(base),
       {
         name: 'shellcraft-build-info',
         generateBundle() {

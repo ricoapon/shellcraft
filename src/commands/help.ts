@@ -2,11 +2,20 @@ import { commandHelp, stringArguments, type Command } from './command';
 import { list, string } from '@shellcraft/language';
 export const help: Command = {
   name: 'help',
+  category: 'Terminal',
   description: 'List available commands.',
   usage: 'help [command]',
   details: 'Only available commands appear. Detailed help shows usage, details, and examples.',
   signatures: [
-    { completion: [{ kind: 'command' }], parameters: [string], minimum: 0, result: list(string) },
+    {
+      parameterDocs: [
+        { name: 'command', description: 'Command name; omit to list unlocked commands.' },
+      ],
+      completion: [{ kind: 'command' }],
+      parameters: [string],
+      minimum: 0,
+      result: list(string),
+    },
   ],
   execute(args, system) {
     const [name] = stringArguments(args),

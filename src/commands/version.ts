@@ -4,6 +4,7 @@ import { buildVersion } from '../version';
 
 export const version: Command = {
   name: 'version',
+  category: 'Terminal',
   usage: 'version',
   description: 'Show the loaded game build.',
   details:

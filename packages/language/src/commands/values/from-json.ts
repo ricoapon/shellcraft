@@ -2,8 +2,25 @@ import type { ValueCommand } from '../command.js';
 import { generic, string, validateValue } from '../../types.js';
 export const fromJson: ValueCommand = {
   name: 'from-json',
+  category: 'JSON',
+  examples: [
+    {
+      description: 'Parse a typed record',
+      source: 'type Note = {title: string}\nfrom-json<Note> "{\\"title\\":\\"archive\\"}"',
+      expected: [{ title: 'archive' }],
+    },
+  ],
   usage: 'from-json<Type> <text>',
   description: 'Parse typed JSON.',
-  signatures: [{ parameters: [string], result: generic, typeParameter: true }],
+  signatures: [
+    {
+      parameterDocs: [
+        { name: 'text', description: 'JSON text to validate against the supplied type argument.' },
+      ],
+      parameters: [string],
+      result: generic,
+      typeParameter: true,
+    },
+  ],
   execute: ([text], type) => ({ value: validateValue(JSON.parse(text as string), type!) }),
 };

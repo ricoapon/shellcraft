@@ -3,10 +3,14 @@ import { list, string } from '@shellcraft/language';
 import { guideSections } from '../content/guide';
 export const guide: Command = {
   name: 'guide',
+  category: 'Terminal',
   usage: 'guide [topic|all]',
   description: 'Read the operator guide.',
   signatures: [
     {
+      parameterDocs: [
+        { name: 'topic', description: 'Guide topic, topic number, or all. Omit for the index.' },
+      ],
       completion: [{ kind: 'choices', values: ['all', ...guideSections.map((s) => s.id)] }],
       parameters: [string],
       minimum: 0,
