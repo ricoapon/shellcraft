@@ -3,7 +3,8 @@
 - At home, keep the title bar as **Shellcraft**. Inside a level, show
   **Shellcraft — <level ID>: <title>** and use a purple accent instead of green.
 - Do not add buttons, navigation, token counters, badges, or status indicators.
-- The default interface is the framed terminal and that title bar. Do not add a
+- The default interface is a fixed map above the framed terminal, with the title
+  bar at the top. The map is a read-only view. Do not add a
   mission board, persistent side menus, mission/tick strips, or capability/autosave
   status bars. Expose game management through terminal commands instead.
 - Entering, resetting, and leaving a level clears the terminal and its input history.

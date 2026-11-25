@@ -8,6 +8,9 @@ import { freshProgress } from './campaign';
 import type { Progress } from './campaign';
 import { missions } from '../content/missions';
 import { resolvePath } from '../core/path';
+import { GridMap } from './grid-map';
+import type { GridPosition } from './grid-map';
+import { squareLayout } from '../content/square';
 const record = (value: unknown): value is Record<string, unknown> =>
   !!value && typeof value === 'object' && !Array.isArray(value);
 const invalid = (): never => {
@@ -20,11 +23,7 @@ const codePath = (value: unknown): value is string =>
   resolvePath(value) === value;
 function settings(value: unknown): WorkstationSettings {
   if (!record(value) || typeof value.vim !== 'boolean') return invalid();
-  const result: WorkstationSettings = {
-    vim: value.vim,
-    examplesInstalled: value.examplesInstalled === true,
-    languageInstalled: value.languageInstalled === true,
-  };
+  const result: WorkstationSettings = { vim: value.vim };
   if (value.editor !== undefined) {
     const file = value.editor;
     if (
@@ -55,22 +54,24 @@ export function validateGameSave(value: unknown): EngineSnapshot {
     const world = new World();
     const files = new VirtualFileSystem(home.filesystem).snapshot();
     const migrated = settings(value.settings);
-    migrated.examplesInstalled = false;
     if (
       record(value.progress.playerData) &&
       JSON.stringify(value.progress.playerData).length > 250000
     )
       return invalid();
-    const game = new GameEngine({
-      world: { ...world.snapshot(), home: files },
-      progress: {
-        ...freshProgress(),
-        playerData: record(value.progress.playerData)
-          ? structuredClone(value.progress.playerData)
-          : {},
+    const game = new GameEngine(
+      {
+        world: { ...world.snapshot(), home: files },
+        progress: {
+          ...freshProgress(),
+          playerData: record(value.progress.playerData)
+            ? structuredClone(value.progress.playerData)
+            : {},
+        },
+        settings: migrated,
       },
-      settings: migrated,
-    });
+      'campaign',
+    );
     return game.snapshot();
   }
   if (
@@ -161,7 +162,22 @@ export function validateGameSave(value: unknown): EngineSnapshot {
     if (entry?.type === 'directory') return invalid();
     file.saved = entry?.type === 'file' ? entry.content : undefined;
   }
-  return { world: world.snapshot(), progress, settings: config };
+  let position: GridPosition | undefined;
+  if (value.position !== undefined) {
+    if (
+      !record(value.position) ||
+      typeof value.position.x !== 'number' ||
+      typeof value.position.y !== 'number'
+    )
+      return invalid();
+    try {
+      position = new GridMap(squareLayout, { x: value.position.x, y: value.position.y }).view()
+        .player;
+    } catch {
+      return invalid();
+    }
+  }
+  return { world: world.snapshot(), progress, settings: config, ...(position ? { position } : {}) };
 }
 export class CampaignStorage {
   private readonly database: Dexie;
@@ -175,12 +191,11 @@ export class CampaignStorage {
     if (!saved) return;
     if (saved.version === 3 || saved.version === 4) return validateGameSave(saved.state);
     if (saved.version === 1 || saved.version === 2) {
-      const game = new GameEngine();
+      const game = new GameEngine(undefined, 'campaign');
       const snapshot = game.snapshot();
       if (saved.version === 2)
         snapshot.world.home = new VirtualFileSystem(saved.state?.session?.filesystem).snapshot();
-      snapshot.settings.examplesInstalled = false;
-      return new GameEngine(snapshot).snapshot();
+      return new GameEngine(snapshot, 'campaign').snapshot();
     }
     return invalid();
   }

@@ -1,7 +1,7 @@
 import { Shell } from '../core/shell';
 import { languageTools } from '@shellcraft/language';
 import { resolvePath } from '../core/path';
-import { builtinCommands } from '../commands';
+import { builtinCommands, campaignCommands } from '../commands';
 import type { CommandSystem } from '../commands/system';
 import type { ShellState } from '../core/shell';
 import { SessionFileSystem } from '../core/session-filesystem';
@@ -10,19 +10,20 @@ import type { WorldSnapshot } from './world';
 import { Campaign, freshProgress } from './campaign';
 import type { Progress } from './campaign';
 import { missions } from '../content/missions';
-import { installHomeFiles, starterSource } from '../content/home';
-import { welcomeMessage } from '../content/player-support';
+import { welcomeMessage, worldWelcomeMessage } from '../content/player-support';
+import { squareLayout } from '../content/square';
+import { GridMap } from './grid-map';
+import type { GridPosition, GridView } from './grid-map';
 export interface WorkstationSettings {
   vim: boolean;
   editor?: { path: string; draft: string; saved?: string; line?: number };
-  examplesInstalled?: boolean;
-  languageInstalled?: boolean;
 }
 /** Terminal output and readline history deliberately have no place in a save. */
 export interface EngineSnapshot {
   world: WorldSnapshot;
   progress: Progress;
   settings: WorkstationSettings;
+  position?: GridPosition;
 }
 export interface EngineReply {
   error?: string;
@@ -37,6 +38,7 @@ export interface EngineView {
   host: string;
   directory: string;
   mission?: { id: string; title: string; status: string };
+  map?: GridView;
   settings: WorkstationSettings;
 }
 export class GameEngine {
@@ -44,42 +46,49 @@ export class GameEngine {
   readonly campaign: Campaign;
   readonly settings: WorkstationSettings;
   readonly system: CommandSystem;
+  private readonly map?: GridMap;
   private readonly terminal: Shell;
   shell: ShellState = { entries: [] };
   private output: string[] = [];
   constructor(
     snapshot?: EngineSnapshot,
-    private readonly verification = false,
+    private readonly mode: 'world' | 'campaign' | 'verification' = 'world',
   ) {
     this.world = new World(undefined, snapshot?.world);
     this.campaign = new Campaign(this.world, snapshot?.progress ?? freshProgress());
+    if (mode === 'world') this.map = new GridMap(squareLayout, snapshot?.position);
     this.settings = snapshot?.settings ?? { vim: false };
-    if (!this.settings.languageInstalled) {
-      installHomeFiles(this.world.home.filesystem);
-      this.settings.examplesInstalled = true;
-      this.settings.languageInstalled = true;
-    }
     if (this.settings.editor) {
       const file = this.settings.editor;
       const saved = this.world.home.filesystem.snapshot().find((entry) => entry.path === file.path);
       file.saved = saved?.type === 'file' ? saved.content : undefined;
     }
     this.system = this.createCommandSystem();
-    this.terminal = new Shell(builtinCommands, this.system, (path) =>
+    this.terminal = new Shell(this.map ? builtinCommands : campaignCommands, this.system, (path) =>
       this.world.home.filesystem.readFile(this.homePath(path)),
     );
+  }
+  private location() {
+    return this.map
+      ? { host: this.world.home.id, directory: '/home' }
+      : { host: this.world.host.id, directory: this.world.session.workingDirectory };
   }
   async initialize() {
     this.banner();
   }
   banner() {
+    const { host, directory } = this.location();
     this.shell = {
       entries: [
         {
           input: '[welcome]',
-          host: this.world.host.id,
-          workingDirectory: this.world.session.workingDirectory,
-          output: this.campaign.definition ? this.campaign.banner() : welcomeMessage(),
+          host,
+          workingDirectory: directory,
+          output: this.map
+            ? worldWelcomeMessage()
+            : this.campaign.definition
+              ? this.campaign.banner()
+              : welcomeMessage(),
         },
       ],
     };
@@ -96,8 +105,7 @@ export class GameEngine {
     let clearScreen: true | undefined,
       action: EngineReply['action'],
       errorMessage: string | undefined;
-    const host = this.world.host.id,
-      directory = this.world.session.workingDirectory;
+    const { host, directory } = this.location();
     if (!input.trim()) return { output: [], host, directory };
     try {
       const result = await this.terminal.submit(input);
@@ -116,6 +124,7 @@ export class GameEngine {
       host,
       workingDirectory: directory,
     };
+    const current = this.location();
     this.shell = {
       entries: clearScreen
         ? this.output.length
@@ -123,8 +132,8 @@ export class GameEngine {
               {
                 ...entry,
                 input: '[level]',
-                host: this.world.host.id,
-                workingDirectory: this.world.session.workingDirectory,
+                host: current.host,
+                workingDirectory: current.directory,
               },
             ]
           : []
@@ -135,8 +144,7 @@ export class GameEngine {
       values,
       ...(errorMessage ? { error: errorMessage } : {}),
       clearScreen,
-      host: this.world.host.id,
-      directory: this.world.session.workingDirectory,
+      ...current,
       action,
     };
   }
@@ -144,6 +152,12 @@ export class GameEngine {
     return {
       capabilities: { has: (id) => this.campaign.capabilities().includes(id) },
       commands: { list: () => this.terminal.available() },
+      navigation: {
+        walk: (direction) => {
+          if (!this.map) throw new Error('There is no map to walk in.');
+          this.map.walk(direction);
+        },
+      },
       display: (value) => this.print(value),
       filesystem: new SessionFileSystem(
         () => this.world.session,
@@ -205,16 +219,20 @@ export class GameEngine {
         verify: (path, seed) => this.verify(path, seed),
       },
       editor: { open: (path, vim) => this.openEditor(path, undefined, vim) },
-      scripts: { run: (path, args) => this.run(path, [...args]) },
+      scripts: {
+        list: (folder) => this.world.home.filesystem.list(this.homePath(folder)),
+        run: (path, args) => this.run(path, [...args]),
+      },
     };
   }
   private requireMissionLifecycle() {
-    if (this.verification)
+    if (this.mode === 'verification')
       throw new Error('Cannot replace or leave the assigned verification mission.');
   }
   private homePath(path: string) {
     const absolute = resolvePath(path, '/home');
-    if (!absolute.startsWith('/home/')) throw new Error('Your code workspace uses /home paths.');
+    if (absolute !== '/home' && !absolute.startsWith('/home/'))
+      throw new Error('Choose a path inside your script workspace.');
     return absolute;
   }
   openEditor(path: string, line?: number, vim = false) {
@@ -232,7 +250,7 @@ export class GameEngine {
     const saved = exists ? fs.readFile(absolute) : undefined;
     this.settings.editor = {
       path: absolute,
-      draft: saved ?? starterSource,
+      draft: saved ?? '',
       saved,
       line,
     };
@@ -255,7 +273,7 @@ export class GameEngine {
     if (action === 'run') await this.execute('run ' + JSON.stringify(file.path));
   }
   async run(path: string, args: string[] = []) {
-    this.campaign.requireCapability('scripting');
+    if (!this.map) this.campaign.requireCapability('scripting');
     await this.terminal.run(this.homePath(path), args);
   }
   /** A verification run owns separate evidence, storage and interpreters; exploration is untouched. */
@@ -273,9 +291,9 @@ export class GameEngine {
         {
           world: { home: source, hosts: [], connections: [] },
           progress: { ...freshProgress(), completed: [...this.campaign.progress.completed] },
-          settings: { vim: false, examplesInstalled: true, languageInstalled: true },
+          settings: { vim: false },
         },
-        true,
+        'verification',
       );
       try {
         trial.campaign.start(id, seeds[i]);
@@ -339,9 +357,10 @@ export class GameEngine {
             .list(parent, cwd)
             .filter(
               (entry) =>
-                entry.type === 'directory' ||
-                (target.entries !== 'directory' &&
-                  (!target.extension || entry.name.endsWith(target.extension))),
+                (!workspace || entry.path === '/home' || entry.path.startsWith('/home/')) &&
+                (entry.type === 'directory' ||
+                  (target.entries !== 'directory' &&
+                    (!target.extension || entry.name.endsWith(target.extension)))),
             )
             .map((entry) => ({
               path:
@@ -358,15 +377,16 @@ export class GameEngine {
   }
   view(): EngineView {
     return structuredClone({
-      host: this.world.host.id,
-      directory: this.world.session.workingDirectory,
-      mission: this.campaign.definition
-        ? {
-            id: this.campaign.definition.id,
-            title: this.campaign.definition.title,
-            status: this.campaign.active.status,
-          }
-        : undefined,
+      ...this.location(),
+      map: this.map?.view(),
+      mission:
+        !this.map && this.campaign.definition
+          ? {
+              id: this.campaign.definition.id,
+              title: this.campaign.definition.title,
+              status: this.campaign.active.status,
+            }
+          : undefined,
       settings: this.settings,
     });
   }
@@ -375,6 +395,7 @@ export class GameEngine {
       world: this.world.snapshot(),
       progress: this.campaign.progress,
       settings: this.settings,
+      ...(this.map ? { position: this.map.view().player } : {}),
     });
   }
   dispose() {}

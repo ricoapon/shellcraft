@@ -7,7 +7,7 @@ export const run: Command = {
   description: 'Run a Shellcraft script.',
   details:
     'Executes .sc source in a fresh variable scope. Commands and navigation behave exactly as in the shell.',
-  example: 'run /home/solve.sc',
+  example: 'run solve.sc',
   signatures: [
     {
       parameterDocs: [{ name: 'path', description: 'Personal workspace .sc source file.' }],

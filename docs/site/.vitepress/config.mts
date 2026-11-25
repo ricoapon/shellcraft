@@ -21,16 +21,16 @@ const language = [
   { text: 'Errors & limits', link: '/language/errors' },
 ];
 const game = [
-  { text: 'Shellcraft environments', link: '/game/' },
-  { text: 'Files & networking', link: '/game/environments' },
+  { text: 'Explore the square', link: '/game/' },
+  { text: 'Read the map', link: '/game/environments' },
   { text: 'The terminal & editor', link: '/game/workstation' },
-  { text: 'Scripts & automation', link: '/game/scripts' },
+  { text: 'Walking scripts', link: '/game/scripts' },
 ];
 
 export default defineConfig({
   title: 'Shellcraft',
   description:
-    'A small language. A world to investigate. Learn the language and the commands that bring it to life.',
+    'A small language. A world to explore. Learn the language and the commands that bring it to life.',
   base: gameBase.replace(/\/$/, '') + '/docs/',
   outDir: '../../dist/docs',
   appearance: 'dark',

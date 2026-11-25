@@ -6,7 +6,7 @@ export const save: Command = {
   usage: 'save [export|import|reset]',
   description: 'Manage your save.',
   details:
-    'Without arguments, show this help. Export a backup, import a save, or reset to a fresh workstation. Reset asks for confirmation and permanently removes workspace files, progress, stars, and drafts. Export a backup first.',
+    'Without arguments, show this help. Export a backup, import a save, or restart in the square. Reset asks for confirmation and permanently removes your saved position, workspace files, progress, and drafts. Export a backup first.',
   example: 'save export',
   signatures: [
     { parameters: [], result: list(string), terminalOnly: true },

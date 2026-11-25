@@ -1,7 +1,7 @@
 import 'fake-indexeddb/auto';
 import { expect, it } from 'vitest';
 import Dexie from 'dexie';
-import { GameEngine } from './engine';
+import { CampaignEngine as GameEngine } from '../../tests/fixtures/campaign-engine';
 import { CampaignStorage, validateGameSave } from './save';
 it('roundtrips files, active navigation, stars and editor drafts without transcript data', async () => {
   const game = new GameEngine();

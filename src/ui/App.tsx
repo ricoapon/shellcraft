@@ -5,6 +5,7 @@ import type { EngineReply, EngineView } from '../game/engine';
 import type { RequestType } from '../game/protocol';
 import type { TranscriptEntry } from '../core/shell';
 import { Terminal } from './Terminal';
+import { WorldMap } from './WorldMap';
 
 const Editor = lazy(() => import('./editor/Editor'));
 
@@ -50,10 +51,6 @@ class PanelBoundary extends Component<
 export function App() {
   const client = useRef<GameClient | null>(null);
 
-  const location = useRef<{ host: string; directory: string; level?: string }>({
-    host: 'home',
-    directory: '/home',
-  });
   const importInput = useRef<HTMLInputElement>(null);
   const [view, setView] = useState<EngineView>();
   const [entries, setEntries] = useState<readonly TranscriptEntry[]>();
@@ -68,14 +65,7 @@ export function App() {
     setFailure('');
     const instance = new GameClient((response) => {
       if (disposed) return;
-      if (response.view) {
-        location.current = {
-          host: response.view.host,
-          directory: response.view.directory,
-          level: response.view.mission?.id,
-        };
-        setView(response.view);
-      }
+      if (response.view) setView(response.view);
       if (response.entries) {
         setEntries(response.entries);
         setTerminalVersion((version) => version + 1);
@@ -141,7 +131,7 @@ export function App() {
     if (
       reply.action === 'reset' &&
       window.confirm(
-        'Reset Shellcraft? This permanently deletes all workspace files, mission progress, stars, and editor drafts. Export a backup with save export first.',
+        'Reset Shellcraft? This permanently deletes your saved position, workspace files, progress, and editor drafts. Export a backup with save export first.',
       )
     )
       await request('reset');
@@ -158,6 +148,9 @@ export function App() {
               : 'Shellcraft'}
           </h1>
         </header>
+        <section className="map-panel" aria-label="World map">
+          {view?.map && <WorldMap {...view.map} />}
+        </section>
         {(failure || warning) && (
           <pre className="storage-error" role="alert">
             {failure || warning}
@@ -181,9 +174,8 @@ export function App() {
               ) : (
                 <Terminal
                   key={terminalVersion}
-
                   initialEntries={entries}
-                  getLocation={() => location.current}
+                  inLevel={!!view?.mission}
                   onCommand={command}
                   inspect={async (source, offset) =>
                     (

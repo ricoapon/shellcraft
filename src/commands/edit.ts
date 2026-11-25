@@ -4,8 +4,9 @@ export const edit: Command = {
   category: 'Workspace',
   usage: 'edit <workspace-path>',
   description: 'Edit a workspace file.',
-  details: 'Ctrl+S saves/exits; Ctrl+Q discards/exits; Ctrl+Enter saves/exits/runs.',
-  example: 'edit /home/solve.sc',
+  details:
+    'Use a name in your script workspace. Ctrl+S saves/exits; Ctrl+Q discards/exits; Ctrl+Enter saves/exits/runs.',
+  example: 'edit solve.sc',
   signatures: [
     {
       parameterDocs: [{ name: 'path', description: 'Path in the personal workspace.' }],

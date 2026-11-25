@@ -1,5 +1,5 @@
 import { expect, it } from 'vitest';
-import { GameEngine } from './engine';
+import { CampaignEngine as GameEngine } from '../../tests/fixtures/campaign-engine';
 import { validateGameSave } from './save';
 import { solver, solverLibrary } from '../../tests/fixtures/solvers';
 import { createInstance } from '../content/missions';
@@ -26,12 +26,15 @@ it('uses a traveling notebook while level evidence stays read-only', async () =>
     'read-only',
   );
 });
-it('installs only skeletons and small examples while preserving old player files', () => {
+it('preserves old player files without adding examples', () => {
   const g = new GameEngine();
-  expect(g.world.home.filesystem.readFile('/home/solve.sc')).not.toContain('def scan');
+  expect(g.world.home.filesystem.list('/home')).toEqual([]);
   g.world.home.filesystem.writeFile('/home/old.js', 'player source');
   const restored = new GameEngine(validateGameSave(g.snapshot()));
   expect(restored.world.home.filesystem.readFile('/home/old.js')).toBe('player source');
+  expect(restored.world.home.filesystem.list('/home').map((entry) => entry.name)).toEqual([
+    'old.js',
+  ]);
 });
 it('rejects hardcoded answers on fresh cases without changing exploration', async () => {
   const g = new GameEngine();
@@ -71,6 +74,7 @@ it('practice verification awards no stars and automation works without manual co
 });
 it('keeps home outside level file and network access', async () => {
   const g = new GameEngine();
+  g.world.home.filesystem.writeFile('/home/README.md', 'private note');
   g.campaign.progress.completed = ['files-1', 'files-2'];
   g.campaign.start('network-1', 1);
   expect((await g.execute('ssh home')).output.join()).toContain('Home is outside');

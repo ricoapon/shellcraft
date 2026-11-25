@@ -1,5 +1,5 @@
 import { expect, it } from 'vitest';
-import { GameEngine } from '../game/engine';
+import { CampaignEngine as GameEngine } from '../../tests/fixtures/campaign-engine';
 import { isIncomplete } from '@shellcraft/language';
 it('provides inferred record fields while editing incomplete source', () => {
   const g = new GameEngine(),
@@ -20,6 +20,7 @@ it('provides loop-variable fields without executing the loop', () => {
 });
 it('offers subcommands, paths, and only discovered neighboring hosts', async () => {
   const g = new GameEngine();
+  g.world.home.filesystem.writeFile('/home/README.md', 'workspace note');
   expect(
     g.languageTools('mission sta', '<terminal>', 11, true).completions.map((c) => c.label),
   ).toContain('start');

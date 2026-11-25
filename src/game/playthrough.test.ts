@@ -1,5 +1,5 @@
 import { expect, it } from 'vitest';
-import { GameEngine } from './engine';
+import { CampaignEngine as GameEngine } from '../../tests/fixtures/campaign-engine';
 import { missions, createInstance } from '../content/missions';
 import { solver, solverLibrary } from '../../tests/fixtures/solvers';
 it('plays every level with a player-owned reusable solver and verifies two stars', async () => {

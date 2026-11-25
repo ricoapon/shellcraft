@@ -1,5 +1,5 @@
 import { expect, it } from 'vitest';
-import { GameEngine } from '../game/engine';
+import { CampaignEngine as GameEngine } from '../../tests/fixtures/campaign-engine';
 it('lists brief command descriptions and ends with the detailed-help hint', async () => {
   const g = new GameEngine();
   const text = (await g.execute('help')).output.join('\n');
@@ -12,7 +12,7 @@ it('shows details and examples only in detailed help', async () => {
   const text = (await g.execute('help edit')).output.join();
   expect(text).toContain('Usage: edit');
   expect(text).toContain('Ctrl+S');
-  expect(text).toContain('/home/solve.sc');
+  expect(text).toContain('edit solve.sc');
 });
 it('hides unavailable commands in overview and detailed help', async () => {
   const g = new GameEngine();

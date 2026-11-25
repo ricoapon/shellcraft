@@ -1,5 +1,5 @@
 import { expect, it } from 'vitest';
-import { GameEngine } from './engine';
+import { CampaignEngine as GameEngine } from '../../tests/fixtures/campaign-engine';
 import { createInstance } from '../content/missions';
 it('clears output on successful entry, reset and leave, but not on invalid transitions', async () => {
   const game = new GameEngine();

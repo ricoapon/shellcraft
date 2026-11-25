@@ -8,3 +8,10 @@ export function welcomeMessage(): string[] {
     'help lists commands; help <command> explains one. guide start covers the basics.',
   ];
 }
+export function worldWelcomeMessage(): string[] {
+  return [
+    'Welcome to Shellcraft.',
+    'You are in the square. Try walk up, walk down, walk left, or walk right.',
+    'Use ls to see your workspace files. Type help for commands or guide for a short introduction.',
+  ];
+}

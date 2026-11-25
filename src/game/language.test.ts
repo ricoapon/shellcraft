@@ -1,5 +1,5 @@
 import { expect, it } from 'vitest';
-import { GameEngine } from './engine';
+import { CampaignEngine as GameEngine } from '../../tests/fixtures/campaign-engine';
 
 it('supplies File and restricts imports to the personal workspace', async () => {
   const game = new GameEngine();
@@ -105,6 +105,7 @@ it('requires double-quoted text and rejects missing variable sigils before any e
 });
 it('keeps declared shell path and identifier shorthand in the terminal and scripts', async () => {
   const g = new GameEngine();
+  g.world.home.filesystem.writeFile('/home/README.md', 'workspace note');
   expect((await g.execute('cat /home/README.md')).error).toBeUndefined();
   expect((await g.execute('help cat')).error).toBeUndefined();
   expect((await g.execute('guide scripts')).error).toBeUndefined();

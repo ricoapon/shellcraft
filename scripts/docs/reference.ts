@@ -149,7 +149,7 @@ export function referenceData() {
       '',
       section === 'library'
         ? 'Pure value operations available in the terminal, scripts, and standalone language runner.'
-        : 'Commands supplied by Shellcraft. Filesystem, networking, missions, and workspace actions extend the language through its host interface.',
+        : 'Commands for moving around the world and using the Shellcraft workstation.',
       '',
       ...[...groups]
         .sort(([a], [b]) => a.localeCompare(b))
@@ -164,15 +164,6 @@ export function referenceData() {
           ),
           '',
         ]),
-      ...(section === 'commands'
-        ? [
-            '## Game-provided types',
-            '',
-            ...aliases.flatMap(([name, type]) => [`### ${name}`, code(typeName(type))]),
-            '`File.path` is absolute on the current host. `File.type` is `"file"` or `"directory"`.',
-            '',
-          ]
-        : []),
     ].join('\n');
   }
   return { pages, navigation };

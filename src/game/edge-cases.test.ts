@@ -1,5 +1,5 @@
 import { expect, it } from 'vitest';
-import { GameEngine } from '../game/engine';
+import { CampaignEngine as GameEngine } from '../../tests/fixtures/campaign-engine';
 it('retains a replaced binding type when replacement fails at runtime', async () => {
   const g = new GameEngine();
   await g.execute('let value = 1');

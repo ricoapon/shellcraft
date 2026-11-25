@@ -75,6 +75,7 @@ export default function Editor({ file, vim, inLevel, inspect, onDraft, onSave, o
   const saved = useRef(file.saved);
   const [dirty, setDirty] = useState(file.draft !== file.saved);
   const [message, setMessage] = useState('');
+  const filename = file.path.replace(/^\/home\//, '');
   const inspectSource = useEffectEvent(inspect);
   const draft = useEffectEvent(onDraft);
   const exit = useEffectEvent(onExit);
@@ -266,8 +267,8 @@ export default function Editor({ file, vim, inLevel, inspect, onDraft, onSave, o
 
   return (
     <section className="editor-pane" aria-label="Code editor">
-      <div className="editor-file" title={file.path}>
-        {file.path}
+      <div className="editor-file" title={filename}>
+        {filename}
         {dirty ? ' •' : ''}
       </div>
       <div className="monaco-container" ref={container} />

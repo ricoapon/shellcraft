@@ -1,5 +1,5 @@
 import { expect, it } from 'vitest';
-import { GameEngine } from './engine';
+import { CampaignEngine as GameEngine } from '../../tests/fixtures/campaign-engine';
 import { validateGameSave } from './save';
 
 it('keeps new files as recoverable drafts until explicitly saved', async () => {

@@ -93,7 +93,7 @@ export async function createTestSession(snapshot) {
 }
 
 const usage = `Shellcraft test driver
-  npm --silent run game -- --json -c 'mission start files-1' -c 'ls /notes'
+  npm --silent run game -- --json -c 'walk up' -c 'walk right'
   npm --silent run game -- --script ./program.sc
   npm --silent run game -- --jsonl
 Options:

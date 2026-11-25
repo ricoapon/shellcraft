@@ -22,6 +22,7 @@ export interface CommandSystem {
   display(value: import('@shellcraft/language').Value): void;
   capabilities: { has(id: string): boolean };
   commands: { list(): readonly CommandInfo[] };
+  navigation: { walk(direction: string): void };
   filesystem: FileSystemApi;
   session: { host(): string; connect(host: string): void; exit(): void };
   network: { neighbors(host?: string): readonly string[] };
@@ -45,5 +46,8 @@ export interface CommandSystem {
     verify(path: string, seed?: number): Promise<readonly string[]>;
   };
   editor: { open(path: string, vim: boolean): void };
-  scripts: { run(path: string, args: readonly string[]): Promise<void> };
+  scripts: {
+    list(folder: string): readonly FileEntry[];
+    run(path: string, args: readonly string[]): Promise<void>;
+  };
 }

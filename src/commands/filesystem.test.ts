@@ -1,5 +1,5 @@
 import { expect, it } from 'vitest';
-import { GameEngine } from '../game/engine';
+import { CampaignEngine as GameEngine } from '../../tests/fixtures/campaign-engine';
 it('creates, lists, reads, navigates, and removes files using structured commands', async () => {
   const g = new GameEngine();
   await g.execute(

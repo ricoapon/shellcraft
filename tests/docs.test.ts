@@ -32,12 +32,12 @@ it('generates a separate page for every registered command with complete argumen
   expect(
     navigation.commands.flatMap((group) => group.items).map((item) => item.text),
   ).not.toContain('match');
-  expect(pages['commands/index.md']).toContain('name: string');
+  expect(pages['commands/index.md']).toContain('walk');
   const match = valueCommands.find((command) => command.name === 'match')!;
   expect(signatureText(match, match.signatures[0])).toContain('[group: number]');
   const save = builtinCommands.find((command) => command.name === 'save')!;
   expect(commandPage(save, 'commands')).toContain('Terminal only');
-  expect(pages['commands/ssh.md']).toContain('Availability');
+  expect(pages['commands/walk.md']).toContain('walk <direction: string>');
 });
 
 describe('generated command examples', () => {

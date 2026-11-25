@@ -38,7 +38,7 @@ arguments, overloads, generics, or function values.
 Use `use` with a literal module path. For example, in the game:
 
 ```text
-use /home/lib/notes.sc
+use lib/notes.sc
 ```
 
 A library contains only `use`, `type`, and `def` declarations. Imports load once
@@ -46,6 +46,6 @@ per execution; cycles and duplicate names are errors. Functions cannot replace
 built-in commands.
 
 The host resolves and authorizes imports. In Shellcraft, imports stay in your
-personal `/home` workspace; relative paths resolve from the importing source file.
+personal script workspace. Relative paths resolve from the importing source file.
 The standalone console runner resolves local file imports. See
 [Scripts & automation](/game/scripts) for the game’s execution rules.

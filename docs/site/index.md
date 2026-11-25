@@ -4,7 +4,7 @@ title: The Shellcraft handbook
 hero:
   name: The Shellcraft handbook
   text: Small language.<br>Endless discoveries.
-  tagline: Learn to think in values, turn investigations into programs, and build tools that travel with you.
+  tagline: Learn to think in values, explore the map, and turn familiar routes into programs.
   actions:
     - theme: brand
       text: Take the quick tour →
@@ -22,7 +22,7 @@ features:
     link: /library/
     linkText: Browse the library
   - title: Put it to work
-    details: Investigate files, follow network connections, and automate fresh cases with Shellcraft’s game commands.
+    details: Walk the square with Shellcraft’s game commands, then save your own routes as scripts.
     link: /game/
     linkText: Explore the game
 ---

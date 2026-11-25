@@ -24,7 +24,7 @@ export const guide: Command = {
         value: [
           'OPERATOR GUIDE',
           ...guideSections.map((s, i) => `${i + 1}. ${s.title} — guide ${s.id}`),
-          'Read guide <topic> or guide all. Try guide stuck for troubleshooting.',
+          'Read guide <topic> or guide all.',
         ],
       };
     const selected =

@@ -22,14 +22,14 @@ applied. Runtime errors are not a transaction rollback.
 
 ## Common mistakes
 
-| Mistake                                   | Use instead                                      |
-| ----------------------------------------- | ------------------------------------------------ |
-| `contains content PASSWORD`               | `contains $content "PASSWORD"`                   |
-| `let text = 'hello'`                      | `let text = "hello"`                             |
-| `cat *`                                   | List files with `ls`, then read individual paths |
-| `$text.split("=")`                        | `split "=" $text`                                |
-| Using a terminal variable inside a script | Pass an argument or declare it in the script     |
-| Indexing an empty match list              | Check `(count $matches) > 0` first               |
+| Mistake                                   | Use instead                                  |
+| ----------------------------------------- | -------------------------------------------- |
+| `contains content PASSWORD`               | `contains $content "PASSWORD"`               |
+| `let text = 'hello'`                      | `let text = "hello"`                         |
+| `walk diagonal`                           | Give `walk` a cardinal direction             |
+| `$text.split("=")`                        | `split "=" $text`                            |
+| Using a terminal variable inside a script | Pass an argument or declare it in the script |
+| Indexing an empty match list              | Check `(count $matches) > 0` first           |
 
 ## Bounded programs
 

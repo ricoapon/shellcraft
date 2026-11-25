@@ -1,5 +1,5 @@
 import { expect, it } from 'vitest';
-import { GameEngine } from '../game/engine';
+import { CampaignEngine as GameEngine } from '../../tests/fixtures/campaign-engine';
 import { completionEdit, terminalCompletionEdit } from '@shellcraft/language';
 function fixture() {
   const game = new GameEngine(),
@@ -11,6 +11,7 @@ function fixture() {
   fs.writeFile('/home/library/helper.sc', '# module');
   fs.writeFile('/home/library/data.json', '{}');
   fs.writeFile('/home/source.sc', '# source');
+  fs.writeFile('/home/README.md', '# workspace note');
   return game;
 }
 const query = (game: GameEngine, source: string, cursor = source.length, path = '<terminal>') =>
@@ -104,7 +105,7 @@ it('separates host evidence paths from workspace and library paths', async () =>
   await g.execute('mission start files-1');
   expect(query(g, 'cat /').completions.map((c) => c.label)).toContain('/notes/');
   expect(query(g, 'cat /home/').completions).toEqual([]);
-  expect(query(g, 'run /home/s').completions.map((c) => c.label)).toContain('/home/solve.sc');
+  expect(query(g, 'run /home/s').completions.map((c) => c.label)).toContain('/home/source.sc');
   expect(query(g, 'echo (cat /no').completions.map((c) => c.label)).toEqual(['/notes/']);
   expect(query(g, 'use /home/l').completions.map((c) => c.label)).toContain('/home/library/');
 });

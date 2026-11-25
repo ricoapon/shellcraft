@@ -45,7 +45,7 @@ short-circuit. Comparison and equality operators cannot be chained without group
 ## Shell shorthand has boundaries
 
 Ordinary strings require quotes. Hosts may mark an argument as a path or identifier,
-allowing calls such as `cat /notes/access.txt` or `mission start files-1`.
+allowing calls such as `edit route.sc` or `walk up`.
 That does not turn arbitrary bare words into strings.
 
 User-defined function arguments follow the same typing rules; quote literal text

@@ -104,6 +104,40 @@ pre {
   font-size: 12px;
   font-weight: 500;
 }
+.map-panel {
+  flex: 0 0 auto;
+  display: grid;
+  justify-content: center;
+  padding: clamp(8px, 2vh, 16px);
+  border-bottom: 1px solid var(--border);
+  background: #121d18;
+}
+.world-grid {
+  --tile-size: clamp(14px, min(3.3vh, 8vw), 26px);
+  display: grid;
+  grid-auto-rows: var(--tile-size);
+  gap: 1px;
+  font-size: clamp(12px, 2vh, 16px);
+  line-height: 1;
+}
+.world-grid > span {
+  display: grid;
+  place-items: center;
+  border-radius: 2px;
+}
+.world-floor {
+  background: #26392e;
+  color: #7b9b85;
+}
+.world-wall {
+  background: #1b2b23;
+  color: #8eaa98;
+}
+.world-player {
+  background: var(--accent);
+  color: #101816;
+  font-weight: 700;
+}
 .workspace-body {
   display: flex;
   position: relative;

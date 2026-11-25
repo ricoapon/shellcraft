@@ -15,24 +15,33 @@ import type { Command } from './command';
 import { valueCommands } from '@shellcraft/language';
 import { hostname } from './hostname';
 import { version } from './version';
-export const builtinCommands: readonly Command[] = [
+import { walk } from './walk';
+import { workspaceList } from './workspace-list';
+
+const sharedCommands: readonly Command[] = [
   guide,
   save,
-  ssh,
-  exit,
-  neighbors,
   edit,
   vim,
   run,
-  mission,
   echo,
   clear,
   help,
-  ...filesystemCommands,
-  hostname,
   version,
   ...valueCommands.map((command): Command => ({
     ...command,
     execute: (args, _system, type) => command.execute(args, type),
   })),
+];
+
+export const builtinCommands: readonly Command[] = [walk, workspaceList, ...sharedCommands];
+
+export const campaignCommands: readonly Command[] = [
+  ...sharedCommands,
+  ssh,
+  exit,
+  neighbors,
+  mission,
+  ...filesystemCommands,
+  hostname,
 ];

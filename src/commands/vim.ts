@@ -5,6 +5,7 @@ export const vim: Command = {
   usage: 'vim <workspace-path>',
   description: 'Edit a file with Vim bindings.',
   details: ':w saves, :q quits, :q! discards, :wq/:x saves/quits, :run saves/quits/runs.',
+  example: 'vim solve.sc',
   signatures: [
     {
       parameterDocs: [{ name: 'path', description: 'Path in the personal workspace.' }],

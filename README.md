@@ -1,6 +1,6 @@
 # Shellcraft
 
-A terminal programming puzzle game about investigating files and networks and building reusable tools.
+Explore a map with a terminal, then turn familiar walks into programs.
 
 ## Run
 
@@ -11,40 +11,40 @@ npm ci
 npm run dev
 ```
 
-Start with `mission start files-1`. Six file levels teach traversal, filtering, and references. After files-2, a four-level network branch opens. One star means solved by any method; `mission submit --script /home/solve.sc` verifies five fresh cases for the optional second star. Hints and automation stars never block ordinary progression.
+The map stays above the terminal. Try `walk up`, `walk down`, `walk left`, or `walk right`. The initial world is a small square with walkable ground and walls.
 
 ## One language, shell and scripts
 
-The prompt and saved `.sc` files use the same statically typed language. Ordinary text requires double quotes; single-quoted strings are rejected. Variables use `$name`. Declared paths and command identifiers keep shell shorthand, so `cat /home/access.txt` and `mission start files-1` remain valid:
+The `$` prompt and saved `.sc` files use the same statically typed language. Ordinary text requires double quotes; single-quoted strings are rejected. Variables use `$name`. Declared paths and command identifiers keep shell shorthand, so `edit route.sc` and `walk up` work without quotes:
 
 ```text
-let files = (ls /notes)
-for file in $files {
-  echo $file.name
+for direction in ["up", "right", "down", "left"] {
+  walk $direction
 }
 ```
 
 Commands return structured values. Uncaptured values are rendered; assignment and nested calls preserve their types. Variables infer types; functions require typed signatures. String/list operations are ordinary commands, not methods. There are no pipes or JavaScript execution.
 
-Use `edit /home/solve.sc`, then `run /home/solve.sc`. `use /home/lib.sc` imports declaration-only libraries. Interactive variables/functions persist in memory; each script gets a fresh scope. Scripts may start and leave missions without losing their own execution state. Ordinary navigation persists exactly as it does manually.
+Use `ls` to see your files, `edit route.sc` to open a script, and `run route.sc` to run it. The same personal script workspace is available from anywhere on the map. Use `use lib.sc` to import a declaration-only library. Interactive variables/functions persist in memory; each script gets a fresh scope. Walking from a script updates the same map as walking from the prompt.
 
-The editor provides highlighting, completion, diagnostics, hover, signatures, variable rename and definition links. Normal editing uses Ctrl+S to save/exit, Ctrl+Q to discard, Ctrl+Enter to save/exit/run. Vim uses :w, :q, :q!, :wq/:x and :run. The terminal supports multiline input and syntax highlighting. Invalid command arguments show the error and command help together. Completion runs only when you press Tab: a unique match is inserted with a trailing space (directories keep / so you can continue the path), and ambiguous matches extend to their longest shared prefix. If the input cannot be extended, press Tab twice to print the possible matches, then type more to choose one. No terminal popup appears. Up/Down browse submitted commands; Down past the newest command restores your unfinished input and caret. History is temporary and clears with the terminal when changing missions. Enter submits the source. Terminal and editor completion share commands, subcommands, variables, types, fields, and argument suggestions, including quoted paths at the caret. Filesystem commands complete the current host; edit/vim/run complete personal workspace paths and use resolves module paths relative to the source file. Host suggestions include only discovered neighbors.
+The editor provides highlighting, completion, diagnostics, hover, signatures, variable rename and definition links. Normal editing uses Ctrl+S to save/exit, Ctrl+Q to discard, Ctrl+Enter to save/exit/run. Vim uses :w, :q, :q!, :wq/:x and :run. The terminal supports multiline input and syntax highlighting. Invalid command arguments show the error and command help together. Completion runs only when you press Tab: a unique match is inserted with a trailing space (directories keep / so you can continue the path), and ambiguous matches extend to their longest shared prefix. If the input cannot be extended, press Tab twice to print the possible matches, then type more to choose one. No terminal popup appears. Up/Down browse submitted commands; Down past the newest command restores your unfinished input and caret. History is temporary and clears on reload. Enter submits the source. Terminal and editor completion share commands, subcommands, variables, types, fields, and argument suggestions, including quoted paths at the caret. Tab completes directions after `walk`. The editor commands complete personal workspace paths, and `use` resolves module paths relative to the source file.
 
 See [language specification](docs/language-spec.md) and `guide` for syntax and small examples.
 
 ## Workspace and persistence
 
-Filesystem commands operate on the current host; `edit`, `vim`, `run`, and `use` access your personal /home notebook. Level evidence is read-only. Home is outside level networks. `exit` returns to the previous level connection; `mission leave` returns home.
+The `edit`, `vim`, `run`, and `use` commands access your personal `/home` notebook.
 
-IndexedDB saves files, stars, the active level, and editor drafts. Terminal output, history, and interpreter bindings are never saved. Use one tab per origin and `save export/import` for backups. `save` shows save help. `save reset` asks for confirmation, then permanently removes workspace files, progress, stars, and drafts and creates a fresh workstation. Export a backup first. Other startup and migration operations preserve existing player files, including legacy JavaScript; missing .sc skeletons are installed without overwriting files.
+IndexedDB saves files, your map position, and editor drafts. Terminal output, history, and interpreter bindings are never saved. Use one tab per origin and `save export/import` for backups. `save` shows save help. `save reset` asks for confirmation, then permanently removes workspace files, progress, and drafts, and starts you at the center of the square with an empty workspace. Export a backup first. Other startup and migration operations preserve existing player files, including legacy JavaScript.
 
 ## Implementation
 
 - `packages/language/`: independent `@shellcraft/language` workspace with the grammar, type checker, interpreter, generic tools, value commands, and optional Monaco integration.
 - `src/commands/`: game commands, one registry, and the `CommandSystem` backend boundary.
-- `src/core/language.ts`: game-provided `File` type and workspace import policy.
+- `src/core/language.ts`: workspace import policy and game-provided types.
 - `src/core/`: virtual filesystem, navigation, and persistent-in-memory REPL.
-- `src/game/`: levels, verification environments, worker, and saves.
+- `src/content/square.ts`: the initial ASCII map. Use `#` for walls, `.` for floor, and one `@` for the spawn.
+- `src/game/`: map movement, worker, and saves.
 - `src/ui/`: xterm and Monaco/Vim workstation.
 - `tests/fixtures/`: complete solvers, never installed in player workspaces.
 
@@ -54,7 +54,7 @@ Regex matching uses **[RE2JS](https://github.com/le0pard/re2js)** with [RE2 synt
 
 ## Browser-free testing
 
-Run `npm --silent run game -- --json -c "mission start files-1" -c "ls /notes"` for structured responses from the real game without a browser. Use `--jsonl` for a persistent AI/tool session, `--script` for local source, and `--state` only when an explicit test save is wanted. See [testing guide](docs/testing.md).
+Run `npm --silent run game -- --json -c "walk up" -c "walk right"` for structured responses from the real game without a browser. Use `--jsonl` for a persistent AI/tool session, `--script` for local source, and `--state` only when an explicit test save is wanted. See [testing guide](docs/testing.md).
 
 ## Language package
 
@@ -70,8 +70,6 @@ npm run typecheck
 npm run build
 npm run format:check
 ```
-
-`npm run make:showcase` writes an optional example save with networking available and no complete solvers.
 
 ## GitHub Pages deployment
 

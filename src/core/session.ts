@@ -20,10 +20,6 @@ export class Session {
   static createHome(): Session {
     const filesystem = new VirtualFileSystem();
     filesystem.mkdir('/home');
-    filesystem.writeFile(
-      '/home/readme.txt',
-      'Welcome to your home computer.\nTry pwd, ls, cat, mkdir, cd, and write.',
-    );
     return new Session(filesystem, '/home');
   }
 

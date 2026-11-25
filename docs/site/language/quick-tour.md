@@ -50,6 +50,6 @@ double quotes. Single-quoted strings are not supported.
 
 ## Carry it into the game
 
-At the prompt, `edit /home/experiment.sc` opens a script. Save it, then use
-`run /home/experiment.sc`. The same language can inspect game files and connections;
-see [Shellcraft environments](/game/).
+At the prompt, `edit experiment.sc` opens a script. Save it, then use
+`run experiment.sc`. The same language can move the player with `walk`.
+See [Explore the square](/game/).

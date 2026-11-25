@@ -8,7 +8,7 @@ try {
   const { GameEngine } = await server.ssrLoadModule('/src/game/engine.ts');
   const { createInstance } = await server.ssrLoadModule('/src/content/missions.ts');
   const { validateGameSave } = await server.ssrLoadModule('/src/game/save.ts');
-  game = new GameEngine();
+  game = new GameEngine(undefined, 'campaign');
   for (const id of ['files-1', 'files-2']) {
     game.campaign.start(id, 42);
     game.campaign.submit(createInstance(id, 42).answer);

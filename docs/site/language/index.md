@@ -34,9 +34,8 @@ not need to parse a terminal’s printed table to use the underlying data.
 The **language** defines syntax, types, and execution. The [standard library](/library/)
 adds pure value operations such as `contains`, `append`, and `match`.
 
-A **host** supplies commands with effects. In the game, these include `ls`, `cat`,
-`ssh`, and `mission`. The game also supplies the `File` type and workspace import
-rules. These additions are documented separately under [Game](/game/) and
+A **host** supplies commands with effects. In the game, `walk` moves the player on
+the map, and workspace imports resolve under `/home`. These additions are documented separately under [Game](/game/) and
 [Game commands](/commands/).
 
 Examples use `echo` to print values; both the game and standalone console host

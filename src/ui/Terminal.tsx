@@ -14,29 +14,26 @@ import '@xterm/xterm/css/xterm.css';
 
 interface Props {
   initialEntries: readonly TranscriptEntry[];
-  getLocation(): { host: string; directory: string; level?: string };
+  inLevel: boolean;
   onCommand(input: string): Promise<EngineReply>;
   inspect(source: string, offset: number): Promise<LanguageTools>;
   onOpenSource(path: string, line: number): void;
 }
 
-function formatPrompt(workingDirectory: string, host = 'home'): string {
-  const name = workingDirectory.slice(workingDirectory.lastIndexOf('/') + 1) || '/';
-  return `${host}:${name} $ `;
-}
+const prompt = '$ ';
 
 /** Game output is plain text, never terminal control sequences. */
 function plainText(text: string): string {
   return text.replace(/[\u0000-\u0008\u000b-\u001f\u007f-\u009f]/g, '').replace(/\n/g, '\r\n');
 }
 
-export function Terminal({ initialEntries, getLocation, onCommand, onOpenSource, inspect }: Props) {
+export function Terminal({ initialEntries, inLevel, onCommand, onOpenSource, inspect }: Props) {
   const host = useRef<HTMLDivElement>(null);
   // Startup data is replayed once; React updates must not reset the live terminal.
   const savedEntries = useRef(initialEntries);
   const inspectSource = useEffectEvent(inspect);
   const execute = useEffectEvent(onCommand);
-  const location = useEffectEvent(getLocation);
+  const isInLevel = useEffectEvent(() => inLevel);
   const openSource = useEffectEvent(onOpenSource);
 
   useEffect(() => {
@@ -57,8 +54,8 @@ export function Terminal({ initialEntries, getLocation, onCommand, onOpenSource,
       const fit = new FitAddon();
       const readline = new Readline();
       const history = new CommandHistory();
-      const highlightPrompt = (prompt: string) =>
-        `${location().level ? '\x1b[38;2;199;165;235m' : '\x1b[38;2;143;219;171m'}${prompt}\x1b[39m`;
+      const highlightPrompt = (text: string) =>
+        `${isInLevel() ? '\x1b[38;2;199;165;235m' : '\x1b[38;2;143;219;171m'}${text}\x1b[39m`;
       let inputActive = false,
         applying = false,
         sourceLine = '',
@@ -204,9 +201,7 @@ export function Terminal({ initialEntries, getLocation, onCommand, onOpenSource,
 
       for (const entry of savedEntries.current) {
         if (!entry.input.startsWith('['))
-          readline.println(
-            `${highlightPrompt(plainText(formatPrompt(entry.workingDirectory ?? '/home', entry.host)))}${plainText(entry.input)}`,
-          );
+          readline.println(`${highlightPrompt(prompt)}${plainText(entry.input)}`);
         writeOutput(entry.output);
         if (!entry.input.startsWith('[')) history.append(entry.input);
       }
@@ -215,11 +210,11 @@ export function Terminal({ initialEntries, getLocation, onCommand, onOpenSource,
 
       async function readCommands() {
         while (!controller.signal.aborted) {
-          const current = location();
+          const level = isInLevel();
           terminal.options.theme = {
-            background: current.level ? '#191321' : '#101816',
+            background: level ? '#191321' : '#101816',
             foreground: '#d7e3dc',
-            cursor: current.level ? '#c7a5eb' : '#8fdbab',
+            cursor: level ? '#c7a5eb' : '#8fdbab',
           };
           inputActive = true;
           sourceLine = '';
@@ -227,7 +222,7 @@ export function Terminal({ initialEntries, getLocation, onCommand, onOpenSource,
           promptController = new AbortController();
           let input: string;
           try {
-            input = await readline.read(plainText(formatPrompt(current.directory, current.host)), {
+            input = await readline.read(prompt, {
               signal: AbortSignal.any([controller.signal, promptController.signal]),
             });
           } catch (error) {
