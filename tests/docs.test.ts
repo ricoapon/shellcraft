@@ -88,8 +88,10 @@ for (const section of ['language', 'game']) {
                   autoDisplay: false,
                 },
               ],
-              invoke: async (name, args, type) =>
-                name === 'echo' ? args[0] : commands.get(name)!.execute(args, type).value,
+              invoke: async (name, args, type, context) =>
+                name === 'echo'
+                  ? args[0]
+                  : (await commands.get(name)!.execute(args, type, context)).value,
               display: (_value: Value) => {},
               read: () => {
                 throw new Error('Imports require a host.');

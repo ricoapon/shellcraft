@@ -1,5 +1,36 @@
 import { expect, it } from 'vitest';
 import { CampaignEngine as GameEngine } from '../../tests/fixtures/campaign-engine';
+import { GameEngine as MapGame } from './engine';
+
+it('imports and runs typed pipelines from the personal script workspace', async () => {
+  const game = new MapGame();
+  try {
+    expect((await game.execute('edit entries.sc')).error).toBeUndefined();
+    await game.closeEditor(
+      'save',
+      `type Entry = {name: string, score: number}
+def qualifies [minimum: number]: Entry -> bool { $in.score >= $minimum }`,
+    );
+    expect((await game.execute('edit report.sc')).error).toBeUndefined();
+    await game.closeEditor(
+      'save',
+      `use entries.sc
+let rows: list<Entry> = [{name: "Ada", score: 9}, {name: "Bo", score: 3}]
+$rows | where {|row| $row | qualifies 5} | get name`,
+    );
+
+    const report = await game.execute('run report.sc');
+    expect(report.error).toBeUndefined();
+    expect(report.values).toEqual([['Ada']]);
+    expect(
+      (await game.execute('use entries.sc; {name: "Bo", score: 3} | qualifies 5')).values,
+    ).toEqual([false]);
+    expect((await game.execute('help qualifies')).output.join()).toContain('Entry -> bool');
+    expect((await game.execute('help where')).output.join()).toContain('list<T>');
+  } finally {
+    game.dispose();
+  }
+});
 
 it('supplies File and restricts imports to the personal workspace', async () => {
   const game = new GameEngine();

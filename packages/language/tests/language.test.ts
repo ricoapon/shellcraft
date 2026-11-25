@@ -113,7 +113,7 @@ describe('shared Shellcraft language', () => {
   });
   it('reports source positions and rejects JavaScript/unsupported operators', () => {
     expect(() => parse('export function main() {}', '/home/old.js')).toThrow(/\/home\/old.js:1:/);
-    expect(() => parse('echo hello | echo')).toThrow();
+    expect(() => parse('echo "hello" || echo')).toThrow();
     expect(isIncomplete('for file in [] {')).toBe(true);
     expect(isIncomplete('cat "unclosed')).toBe(true);
     expect(isIncomplete('echo "done"')).toBe(false);

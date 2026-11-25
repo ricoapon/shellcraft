@@ -15,7 +15,14 @@ if $count == 0 {
 }
 ```
 
-Branches are statements, not expressions that return values.
+Use both branches to choose a value. The selected branch returns its final
+expression, and both branches must produce compatible types.
+
+```sc
+let count = 3
+let size = if $count < 5 { "small" } else { "large" }
+$size
+```
 
 ## Visit a list
 
@@ -28,6 +35,15 @@ for name in ["archive", "draft", "release"] {
 
 `for` evaluates its list once and visits each element in order. The loop variable
 is an immutable binding, local to that iteration.
+
+Use a range to count through integers. `1..3` includes 3, while `1..<3` ends
+before 3. A range evaluates to a bounded list of numbers.
+
+```sc
+for step in 1..3 {
+  $step
+}
+```
 
 ## Repeat while a condition holds
 

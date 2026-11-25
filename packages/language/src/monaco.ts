@@ -65,6 +65,7 @@ export function registerShellcraftLanguage(
             },
           ],
           [/[{}()[\]]/, '@brackets'],
+          [/\.\.<|\.\./, 'operator'],
           [/[=<>!+*/%|-]+/, 'operator'],
         ],
       },
@@ -72,7 +73,7 @@ export function registerShellcraftLanguage(
   );
   registrations.push(
     monaco.languages.registerCompletionItemProvider('shellcraft', {
-      triggerCharacters: ['$', '.', '/', ' ', '"'],
+      triggerCharacters: ['$', '.', '/', ' ', '"', '|'],
       async provideCompletionItems(model, position, _context, cancellation) {
         if (!inspector) return { suggestions: [] };
         const source = model.getValue(),

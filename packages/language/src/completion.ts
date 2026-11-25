@@ -1,6 +1,6 @@
 import { lexicalTokens } from './syntax.js';
-import type { CompletionTarget, NativeCommand } from './types.js';
-import { typeName } from './types.js';
+import type { CompletionTarget, NativeCommand, Type } from './types.js';
+import { compatible, typeName } from './types.js';
 import type { ToolSymbol } from './tools.js';
 
 export interface CompletionItem {
@@ -19,6 +19,8 @@ export interface CompletionEnvironment {
     sourcePath: string,
   ): readonly { path: string; type: 'file' | 'directory' }[];
   values?(name: string): readonly { value: string; detail?: string }[];
+  scriptInputs?: ReadonlyMap<string, Type>;
+  pipelineInput?(offset: number): Type | undefined;
 }
 interface Atom {
   text?: string;
@@ -29,6 +31,7 @@ interface Frame {
   group: string;
   generic: number;
   commandEnd?: number;
+  pipe?: number;
 }
 export interface CompletionResult {
   completions: CompletionItem[];
@@ -68,7 +71,7 @@ export function completionsAt(
     (t) =>
       t.startOffset <= offset &&
       offset <= (t.endOffset ?? t.startOffset) + 1 &&
-      !['Newline', 'Semicolon'].includes(t.tokenType.name),
+      !['Newline', 'Semicolon', 'Pipe'].includes(t.tokenType.name),
   );
   if (current?.tokenType.name === 'SingleQuoted') return output;
   if (current?.startOffset === offset && source[offset - 1] === '$') current = undefined;
@@ -122,6 +125,10 @@ export function completionsAt(
       continue;
     }
     if (text === '{') {
+      if (tokens[i + 1]?.tokenType.name === 'Pipe') {
+        if (frame.command) frame.args.push({});
+        i += 3; // Opening pipe, parameter name, and closing pipe.
+      }
       frames.push({ args: [], group: '{', generic: 0 });
       continue;
     }
@@ -129,9 +136,21 @@ export function completionsAt(
       if (frames.length > 1) frames.pop();
       continue;
     }
+    if (token.tokenType.name === 'Pipe') {
+      frame.pipe = token.startOffset;
+      frame.command = undefined;
+      frame.args = [];
+      continue;
+    }
     if (text === ';' || token.tokenType.name === 'Newline') {
       if (token.tokenType.name === 'Newline' && frame.group === '(') continue;
+      if (
+        token.tokenType.name === 'Newline' &&
+        (tokens[i - 1]?.tokenType.name === 'Pipe' || tokens[i + 1]?.tokenType.name === 'Pipe')
+      )
+        continue;
       frame.command = undefined;
+      frame.pipe = undefined;
       frame.args = [];
       continue;
     }
@@ -142,6 +161,7 @@ export function completionsAt(
     ) {
       frame.command = undefined;
       frame.args = [];
+      frame.pipe = undefined;
       continue;
     }
     if (
@@ -158,6 +178,16 @@ export function completionsAt(
       frame.args.push({ text: token.tokenType.name === 'Variable' ? undefined : decode(text) });
   }
   const frame = frames.at(-1)!;
+  const inPipeline = frame.pipe !== undefined;
+  const input = inPipeline ? env.pipelineInput?.(frame.pipe!) : undefined;
+  const acceptsInput = (expected?: Type) =>
+    inPipeline ? !!expected && (!input || compatible(input, expected)) : !expected;
+  const acceptsCommand = (name: string) => {
+    const native = env.natives.find((c) => c.name === name);
+    return native
+      ? native.signatures.some((s) => (terminal || !s.terminalOnly) && acceptsInput(s.input))
+      : acceptsInput(env.scriptInputs?.get(name));
+  };
   const items: CompletionItem[] = [];
   const add = (
     label: string,
@@ -209,31 +239,43 @@ export function completionsAt(
   } else if (!frame.command) {
     if (!quoted) {
       for (const command of env.commands)
-        if (
-          terminal ||
-          !env.natives.find((c) => c.name === command.name)?.signatures.every((s) => s.terminalOnly)
-        )
+        if (acceptsCommand(command.name))
           add(command.name, command.usage ?? command.description ?? 'command', 'command');
       for (const symbol of symbols)
-        if (symbol.kind === 'command') add(symbol.name, symbol.detail, 'command');
-      for (const name of [
-        'let',
-        'mut',
-        'if',
-        'for',
-        'while',
-        'def',
-        'type',
-        'use',
-        'return',
-        'break',
-        'continue',
-      ])
-        add(name, 'language', 'value');
+        if (symbol.kind === 'command' && acceptsCommand(symbol.name))
+          add(symbol.name, symbol.detail, 'command');
+      if (!inPipeline)
+        for (const name of [
+          'let',
+          'mut',
+          'if',
+          'for',
+          'while',
+          'def',
+          'type',
+          'use',
+          'return',
+          'break',
+          'continue',
+        ])
+          add(name, 'language', 'value');
     }
   } else {
     const native = env.natives.find((c) => c.name === frame.command);
-    const signatures = (native?.signatures ?? []).filter((s) => terminal || !s.terminalOnly);
+    const signatures = (native?.signatures ?? []).filter(
+      (s) => (terminal || !s.terminalOnly) && acceptsInput(s.input),
+    );
+    if (signatures.some((s) => s.resolveResult)) {
+      const row = input?.kind === 'list' ? input.element : input;
+      if (row?.kind === 'record')
+        for (const [key, type] of Object.entries(row.fields))
+          add(
+            key,
+            typeName(type),
+            'field',
+            quoted || /[\s.$"']/.test(key) ? JSON.stringify(key) : key,
+          );
+    }
     const completed = frame.args.map((a) => a.text);
     let specificity = -1;
     const targets: CompletionTarget[] = [];

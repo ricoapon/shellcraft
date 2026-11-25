@@ -2,10 +2,9 @@ import { CommandRegistry } from '../commands/registry';
 import { commandHelp } from '../commands/command';
 import type { Command, CommandInfo, CommandResult } from '../commands/command';
 import type { CommandSystem } from '../commands/system';
-import { LanguageSession } from '@shellcraft/language';
+import { definitionUsage, LanguageSession } from '@shellcraft/language';
 import { formatValue } from '@shellcraft/language';
-import type { TypeNode } from '@shellcraft/language';
-import type { Value } from '@shellcraft/language';
+import type { LanguageHost, Value } from '@shellcraft/language';
 import { gameTypes, resolveGameImport } from './language';
 export interface TranscriptEntry {
   readonly host?: string;
@@ -19,17 +18,6 @@ export interface ShellState {
 export const MAX_ENTRIES = 200,
   MAX_INPUT_LENGTH = 250_000,
   MAX_OUTPUT_LENGTH = 80_000;
-function typeLabel(t: TypeNode): string {
-  return t.element
-    ? 'list<' + typeLabel(t.element) + '>'
-    : t.fields
-      ? '{' +
-        Object.entries(t.fields)
-          .map(([k, v]) => k + ': ' + typeLabel(v))
-          .join(', ') +
-        '}'
-      : t.name;
-}
 /** A REPL and script runner over one language, registry, host interface, and renderer. */
 export class Shell {
   readonly language: LanguageSession;
@@ -50,7 +38,7 @@ export class Shell {
       display: (value) => this.display(value),
       commands: { list: () => this.available() },
     });
-    const host = {
+    const host: LanguageHost = {
       types: gameTypes,
       resolveImport: resolveGameImport,
       commands: () => {
@@ -64,8 +52,8 @@ export class Shell {
       },
       read,
       display: (value: Value) => this.display(value),
-      invoke: async (name: string, args: Value[], type?: import('@shellcraft/language').Type) => {
-        const result = await this.registry.execute(name, args, type);
+      invoke: async (name, args, type, context) => {
+        const result = await this.registry.execute(name, args, type, context);
         if (result.clearScreen) this.effects.clearScreen = true;
         if (result.action) this.effects.action = result.action;
         for (const line of result.output ?? []) this.print(line);
@@ -80,12 +68,7 @@ export class Shell {
       ...[...this.language.declarations.functions.values()].map((fn) => ({
         name: fn.name,
         description: 'Player-defined command.',
-        usage:
-          fn.name +
-          ' [' +
-          fn.parameters.map((p) => p.name + ': ' + typeLabel(p.type)).join(', ') +
-          '] -> ' +
-          typeLabel(fn.result),
+        usage: definitionUsage(fn),
       })),
     ];
   }

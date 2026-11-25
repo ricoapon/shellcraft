@@ -11,6 +11,14 @@ export type TypeNode = {
   fields?: Record<string, TypeNode>;
   at: Location;
 };
+export type Call = {
+  at: Location;
+  kind: 'call';
+  name: string;
+  args: Expr[];
+  typeArgument?: TypeNode;
+  pipe?: Location;
+};
 export type Expr = { at: Location } & (
   | { kind: 'literal'; value: Value }
   | { kind: 'word'; value: string }
@@ -21,7 +29,11 @@ export type Expr = { at: Location } & (
   | { kind: 'index'; value: Expr; index: Expr }
   | { kind: 'unary'; operator: string; value: Expr }
   | { kind: 'binary'; operator: string; left: Expr; right: Expr }
-  | { kind: 'call'; name: string; args: Expr[]; typeArgument?: TypeNode }
+  | Call
+  | { kind: 'pipeline'; head: Expr; stages: Call[] }
+  | { kind: 'range'; start: Expr; end: Expr; exclusive: boolean }
+  | { kind: 'closure'; parameter: string; atParameter: Location; body: Statement[] }
+  | { kind: 'conditional'; condition: Expr; yes: Statement[]; no: Statement[] }
 );
 export type Statement = { at: Location } & (
   | { kind: 'binding'; name: string; mutable: boolean; annotation?: TypeNode; value: Expr }
@@ -36,6 +48,8 @@ export type Statement = { at: Location } & (
       kind: 'def';
       name: string;
       parameters: { name: string; type: TypeNode }[];
+      input?: TypeNode;
+      valueBody?: boolean;
       result: TypeNode;
       body: Statement[];
     }

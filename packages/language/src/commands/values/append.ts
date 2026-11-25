@@ -1,7 +1,7 @@
-import type { ValueCommand } from '../command.js';
+import { withPipeline, type ValueCommand } from '../command.js';
 import { generic, list } from '../../types.js';
 import type { Value } from '../../types.js';
-export const append: ValueCommand = {
+const appendCommand: ValueCommand = {
   name: 'append',
   category: 'Lists',
   examples: [{ description: 'Build a new list', source: 'append [1, 2] 3', expected: [[1, 2, 3]] }],
@@ -22,3 +22,4 @@ export const append: ValueCommand = {
     return { value: [...(values as Value[]), value] };
   },
 };
+export const append = withPipeline(appendCommand, 0);

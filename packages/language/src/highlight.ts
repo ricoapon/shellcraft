@@ -5,6 +5,9 @@ const colors: Record<string, string> = {
   SingleQuoted: '237;135;150',
   Numeric: '245;169;127',
   Variable: '138;173;244',
+  Pipe: '198;160;246',
+  Range: '198;160;246',
+  ExclusiveRange: '198;160;246',
 };
 const keywords = new Set([
   'Let',

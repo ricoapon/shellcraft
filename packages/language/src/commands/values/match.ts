@@ -1,7 +1,7 @@
-import type { ValueCommand } from '../command.js';
+import { withPipeline, type ValueCommand } from '../command.js';
 import { list, number, string } from '../../types.js';
 import { matchText } from '../../regex.js';
-export const match: ValueCommand = {
+const matchCommand: ValueCommand = {
   name: 'match',
   category: 'Strings',
   examples: [
@@ -43,3 +43,4 @@ export const match: ValueCommand = {
     value: matchText(pattern as string, text as string, group as number | undefined),
   }),
 };
+export const match = withPipeline(matchCommand, 1);

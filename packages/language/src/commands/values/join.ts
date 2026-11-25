@@ -1,6 +1,6 @@
-import type { ValueCommand } from '../command.js';
+import { withPipeline, type ValueCommand } from '../command.js';
 import { list, string } from '../../types.js';
-export const join: ValueCommand = {
+const joinCommand: ValueCommand = {
   name: 'join',
   category: 'Strings',
   examples: [
@@ -24,3 +24,4 @@ export const join: ValueCommand = {
   ],
   execute: ([separator, values]) => ({ value: (values as string[]).join(separator as string) }),
 };
+export const join = withPipeline(joinCommand, 1);

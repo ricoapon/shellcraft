@@ -1,7 +1,7 @@
-import type { ValueCommand } from '../command.js';
+import { withPipeline, type ValueCommand } from '../command.js';
 import { generic, list, number, string } from '../../types.js';
 import type { Value } from '../../types.js';
-export const count: ValueCommand = {
+const countCommand: ValueCommand = {
   name: 'count',
   category: 'Strings & lists',
   examples: [
@@ -25,3 +25,4 @@ export const count: ValueCommand = {
     value: typeof value === 'string' ? Array.from(value).length : (value as Value[]).length,
   }),
 };
+export const count = withPipeline(countCommand, 0);

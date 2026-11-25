@@ -13,8 +13,7 @@ The last call returns `true`. An uncaptured result is displayed. Parentheses cap
 a command’s result so you can store it or pass it to another command.
 
 ```sc
-let words = (split " " "small tools travel far")
-echo (count $words)
+"small tools travel far" | split " " | count
 ```
 
 ## Work with each value
@@ -27,6 +26,13 @@ for note in $notes {
 ```
 
 Lists preserve order. A loop variable is a value, not a line of terminal output.
+
+```sc
+1..3 | each {|step| $step * 2}
+```
+
+The range produces three numbers. `each` applies the closure once per number
+and returns the list `[2, 4, 6]`.
 
 ## Name your own operation
 

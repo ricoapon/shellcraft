@@ -1,6 +1,6 @@
 import type { Command, CommandInfo, CommandResult } from './command';
 import type { CommandSystem } from './system';
-import type { Type, Value } from '@shellcraft/language';
+import type { NativeCallContext, Type, Value } from '@shellcraft/language';
 
 /** The same registry drives execution, help, and reserved command names. */
 export class CommandRegistry {
@@ -36,7 +36,7 @@ export class CommandRegistry {
   available(): readonly CommandInfo[] {
     return [...this.commands.values()]
       .filter((command) => command.unlocked?.(this.system) ?? true)
-      .map(({ name, description, details, usage, example, examples, category }) => ({
+      .map(({ name, description, details, usage, example, examples, category, signatures }) => ({
         name,
         description,
         details,
@@ -44,6 +44,7 @@ export class CommandRegistry {
         example,
         examples,
         category,
+        signatures,
       }));
   }
 
@@ -55,6 +56,7 @@ export class CommandRegistry {
     name: string,
     args: readonly Value[],
     typeArgument?: Type,
+    context?: NativeCallContext,
   ): CommandResult | Promise<CommandResult> {
     const command = this.commands.get(name);
     if (!command)
@@ -64,6 +66,6 @@ export class CommandRegistry {
         'Command locked or unavailable in this level: ' + name + '. Check help and mission list.',
       );
     }
-    return command.execute(args, this.system, typeArgument);
+    return command.execute(args, this.system, typeArgument, context);
   }
 }

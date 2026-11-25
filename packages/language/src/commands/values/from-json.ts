@@ -1,6 +1,6 @@
-import type { ValueCommand } from '../command.js';
+import { withPipeline, type ValueCommand } from '../command.js';
 import { generic, string, validateValue } from '../../types.js';
-export const fromJson: ValueCommand = {
+const fromJsonCommand: ValueCommand = {
   name: 'from-json',
   category: 'JSON',
   examples: [
@@ -15,7 +15,10 @@ export const fromJson: ValueCommand = {
   signatures: [
     {
       parameterDocs: [
-        { name: 'text', description: 'JSON text to validate against the supplied type argument.' },
+        {
+          name: 'text',
+          description: 'JSON text to validate against the supplied type argument.',
+        },
       ],
       parameters: [string],
       result: generic,
@@ -24,3 +27,4 @@ export const fromJson: ValueCommand = {
   ],
   execute: ([text], type) => ({ value: validateValue(JSON.parse(text as string), type!) }),
 };
+export const fromJson = withPipeline(fromJsonCommand, 0);

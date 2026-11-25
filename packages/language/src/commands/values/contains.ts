@@ -1,7 +1,7 @@
-import type { ValueCommand } from '../command.js';
+import { withPipeline, type ValueCommand } from '../command.js';
 import { bool, equal, generic, list, string } from '../../types.js';
 import type { Value } from '../../types.js';
-export const contains: ValueCommand = {
+const containsCommand: ValueCommand = {
   name: 'contains',
   category: 'Strings & lists',
   examples: [
@@ -37,3 +37,4 @@ export const contains: ValueCommand = {
         : (value as Value[]).some((v) => equal(v, part)),
   }),
 };
+export const contains = withPipeline(containsCommand, 0);

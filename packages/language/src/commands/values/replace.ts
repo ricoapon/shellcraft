@@ -1,6 +1,6 @@
-import type { ValueCommand } from '../command.js';
+import { withPipeline, type ValueCommand } from '../command.js';
 import { string } from '../../types.js';
-export const replace: ValueCommand = {
+const replaceCommand: ValueCommand = {
   name: 'replace',
   category: 'Strings',
   examples: [
@@ -34,3 +34,4 @@ export const replace: ValueCommand = {
     return { value: source.split(needle).join(next) };
   },
 };
+export const replace = withPipeline(replaceCommand, 2);

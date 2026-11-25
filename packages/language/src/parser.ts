@@ -2,12 +2,14 @@ import { createToken, Lexer, EmbeddedActionsParser, EOF, tokenMatcher } from 'ch
 import type { IToken } from 'chevrotain';
 import { LanguageError } from './types.js';
 import type { Location } from './types.js';
-import type { Expr, Statement, TypeNode } from './ast.js';
+import type { Call, Expr, Statement, TypeNode } from './ast.js';
 
 const Word = createToken({ name: 'Word', pattern: Lexer.NA });
 const Bare = createToken({
   name: 'Bare',
-  pattern: /[^\s(){}\[\],:;$=<>!+*%|"'#]+/,
+  // Numeric ranges split into operators and bounds. Paths such as ../notes stay words.
+  pattern:
+    /(?!(?:-?\d+(?:\.\d+)?(?:[eE][+-]?\d+)?)\.\.(?![A-Za-z_/])|\.\.(?=[\d\s$(<\-]))[^\s(){}\[\],:;$=<>!+*%|"'#]+/,
   categories: Word,
 });
 const keyword = (name: string, image: string) =>
@@ -50,6 +52,9 @@ const Field = createToken({
   longer_alt: Bare,
   categories: Word,
 });
+const ExclusiveRange = symbol('ExclusiveRange', /\.\.</);
+const Range = createToken({ name: 'Range', pattern: /\.\./, longer_alt: Bare, categories: Word });
+const Pipe = symbol('Pipe', /\|/);
 const Arrow = symbol('Arrow', /->/),
   Equal = symbol('Equal', /==/),
   NotEqual = symbol('NotEqual', /!=/),
@@ -88,6 +93,9 @@ const vocabulary = [
   Numeric,
   Variable,
   Field,
+  ExclusiveRange,
+  Range,
+  Pipe,
   Arrow,
   Equal,
   NotEqual,
@@ -176,7 +184,7 @@ export class ShellcraftParser extends EmbeddedActionsParser {
   }
   private argumentAhead() {
     const t = this.LA(1);
-    if (tokenMatcher(t, LBrace)) return this.recordAhead();
+    if (tokenMatcher(t, LBrace)) return this.recordAhead() || tokenMatcher(this.LA(2), Pipe);
     return (
       [Text, Numeric, Variable, LParen, LSquare, True, False, Word].some((type) =>
         tokenMatcher(t, type),
@@ -216,6 +224,11 @@ export class ShellcraftParser extends EmbeddedActionsParser {
   });
   block = this.RULE('block', () => {
     this.CONSUME(LBrace);
+    const body = this.SUBRULE(this.blockBody);
+    this.CONSUME(RBrace);
+    return body;
+  });
+  blockBody = this.RULE('blockBody', () => {
     this.SUBRULE(this.separators);
     const body: Statement[] = [];
     this.MANY(() => {
@@ -235,7 +248,6 @@ export class ShellcraftParser extends EmbeddedActionsParser {
         { GATE: () => tokenMatcher(this.LA(1), RBrace), ALT: () => {} },
       ]);
     });
-    this.CONSUME(RBrace);
     return body;
   });
   identifier = this.RULE('identifier', () => {
@@ -247,8 +259,9 @@ export class ShellcraftParser extends EmbeddedActionsParser {
     });
   });
   fieldName = this.RULE('fieldName', () => {
-    const t = this.CONSUME(Word);
+    const t = this.OR([{ ALT: () => this.CONSUME(Text) }, { ALT: () => this.CONSUME(Word) }]);
     return this.ACTION(() => {
+      if (tokenMatcher(t, Text)) return stringValue(t);
       if (!/^[A-Za-z_]\w*$/.test(t.image))
         throw new LanguageError(loc(t, this.filename), 'Expected a field name.');
       return t.image;
@@ -381,6 +394,16 @@ export class ShellcraftParser extends EmbeddedActionsParser {
             });
           });
           this.CONSUME(RSquare);
+          let input: TypeNode | undefined;
+          let valueBody = false;
+          this.OPTION6(() => {
+            this.CONSUME4(Colon);
+            const type = this.SUBRULE6(this.type);
+            this.ACTION(() => {
+              valueBody = true;
+              if (type.name !== 'void' || type.element || type.fields) input = type;
+            });
+          });
           this.CONSUME(Arrow);
           const returns = this.SUBRULE5(this.type);
           const body = this.SUBRULE(this.block);
@@ -389,6 +412,8 @@ export class ShellcraftParser extends EmbeddedActionsParser {
             at,
             name: t.image,
             parameters,
+            input,
+            valueBody,
             result: returns,
             body,
           }));
@@ -474,6 +499,7 @@ export class ShellcraftParser extends EmbeddedActionsParser {
         },
       },
       {
+        GATE: () => !tokenMatcher(this.LA(1), If),
         ALT: () => {
           const value = this.SUBRULE7(this.expression);
           result = { kind: 'expression', at, value };
@@ -482,7 +508,18 @@ export class ShellcraftParser extends EmbeddedActionsParser {
     ]);
     return result!;
   });
-  expression = this.RULE('expression', (): Expr => this.SUBRULE(this.disjunction));
+  expression = this.RULE('expression', (): Expr => {
+    const head = this.SUBRULE(this.disjunction);
+    const stages: Call[] = [];
+    this.MANY(() => {
+      const pipe = this.CONSUME(Pipe);
+      const stage = this.SUBRULE(this.call);
+      this.ACTION(() => stages.push({ ...stage, pipe: loc(pipe, this.filename) }));
+    });
+    return this.ACTION(() =>
+      stages.length ? { kind: 'pipeline', at: head.at, head, stages } : head,
+    );
+  });
   disjunction = this.RULE('disjunction', (): Expr => {
     let left = this.SUBRULE(this.conjunction);
     this.MANY(() => {
@@ -514,7 +551,7 @@ export class ShellcraftParser extends EmbeddedActionsParser {
     return left;
   });
   order = this.RULE('order', (): Expr => {
-    let left = this.SUBRULE(this.add);
+    let left = this.SUBRULE(this.range);
     this.OPTION(() => {
       const op = this.OR([
         { ALT: () => this.CONSUME(LessEqual) },
@@ -522,10 +559,28 @@ export class ShellcraftParser extends EmbeddedActionsParser {
         { ALT: () => this.CONSUME(Less) },
         { ALT: () => this.CONSUME(Greater) },
       ]);
-      const right = this.SUBRULE2(this.add);
+      const right = this.SUBRULE2(this.range);
       left = this.ACTION(() => ({ kind: 'binary', at: left.at, operator: op.image, left, right }));
     });
     return left;
+  });
+  range = this.RULE('range', (): Expr => {
+    let start = this.SUBRULE(this.add);
+    this.OPTION(() => {
+      const op = this.OR([
+        { ALT: () => this.CONSUME(ExclusiveRange) },
+        { ALT: () => this.CONSUME(Range) },
+      ]);
+      const end = this.SUBRULE2(this.add);
+      start = this.ACTION(() => ({
+        kind: 'range',
+        at: loc(op, this.filename),
+        start,
+        end,
+        exclusive: tokenMatcher(op, ExclusiveRange),
+      }));
+    });
+    return start;
   });
   add = this.RULE('add', (): Expr => {
     let left = this.SUBRULE(this.multiply);
@@ -604,6 +659,26 @@ export class ShellcraftParser extends EmbeddedActionsParser {
   atom = this.RULE('atom', (): Expr => {
     const at = this.ACTION(() => this.at());
     return this.OR([
+      { ALT: () => this.SUBRULE(this.conditional) },
+      {
+        GATE: () => tokenMatcher(this.LA(2), Pipe),
+        ALT: () => {
+          this.CONSUME2(LBrace);
+          this.CONSUME(Pipe);
+          const parameterToken = this.LA(1);
+          const parameter = this.SUBRULE(this.identifier);
+          this.CONSUME2(Pipe);
+          const body = this.SUBRULE(this.blockBody);
+          this.CONSUME2(RBrace);
+          return this.ACTION(() => ({
+            kind: 'closure' as const,
+            at,
+            parameter,
+            atParameter: loc(parameterToken, this.filename),
+            body,
+          }));
+        },
+      },
       {
         ALT: () => {
           const token = this.CONSUME(Text);
@@ -704,6 +779,26 @@ export class ShellcraftParser extends EmbeddedActionsParser {
       },
     ]);
   });
+  conditional = this.RULE('conditional', (): Expr => {
+    const at = this.ACTION(() => this.at());
+    this.CONSUME(If);
+    const condition = this.SUBRULE(this.expression);
+    const yes = this.SUBRULE(this.block);
+    this.SUBRULE(this.separators);
+    this.CONSUME(Else);
+    const no = this.OR([
+      {
+        ALT: () => {
+          const nested = this.SUBRULE(this.conditional);
+          return this.ACTION((): Statement[] => [
+            { kind: 'expression', at: nested.at, value: nested },
+          ]);
+        },
+      },
+      { ALT: () => this.SUBRULE2(this.block) },
+    ]);
+    return this.ACTION(() => ({ kind: 'conditional', at, condition, yes, no }));
+  });
   argument = this.RULE('argument', (): Expr => {
     let value = this.OR([
       {
@@ -751,7 +846,7 @@ export class ShellcraftParser extends EmbeddedActionsParser {
     });
     return value;
   });
-  call = this.RULE('call', (): Expr => {
+  call = this.RULE('call', (): Call => {
     const name = this.CONSUME(Name);
     let typeArgument: TypeNode | undefined;
     this.OPTION({
@@ -803,10 +898,24 @@ function lex(source: string, filename: string) {
     );
   }
   const stack: string[] = [];
-  let maximum = 0;
+  let maximum = 0,
+    previous: IToken | undefined,
+    next = 0;
   // Newlines in parentheses/lists are whitespace, except inside nested statement blocks.
-  const tokens = result.tokens.filter((t) => {
-    const keep = !tokenMatcher(t, Newline) || !['(', '['].includes(stack.at(-1) ?? '');
+  const tokens = result.tokens.filter((t, i, all) => {
+    let keep = !tokenMatcher(t, Newline) || !['(', '['].includes(stack.at(-1) ?? '');
+    if (keep && tokenMatcher(t, Newline)) {
+      if (next <= i) {
+        next = i + 1;
+        while (next < all.length && tokenMatcher(all[next], Newline)) next++;
+      }
+      if (
+        (previous && tokenMatcher(previous, Pipe)) ||
+        (next < all.length && tokenMatcher(all[next], Pipe))
+      )
+        keep = false;
+    }
+    if (!tokenMatcher(t, Newline)) previous = t;
     if (['(', '[', '{'].includes(t.image)) {
       stack.push(t.image);
       maximum = Math.max(maximum, stack.length);

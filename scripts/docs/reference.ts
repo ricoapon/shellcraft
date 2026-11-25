@@ -29,6 +29,11 @@ export function signatureText(command: DocumentedCommand, signature: Signature):
   });
   if (signature.rest)
     parts.push(`[${signature.restName ?? 'args'}...: ${displayType(signature.rest)}]`);
+  if (signature.callback)
+    parts.push(
+      `{|item: ${displayType(signature.callback.parameter)}| ...} -> ${displayType(signature.callback.result)}`,
+    );
+  if (signature.input) parts.unshift(displayType(signature.input), '|');
   return parts.join(' ') + ' -> ' + displayType(signature.result);
 }
 
@@ -61,7 +66,7 @@ export function commandPage(command: DocumentedCommand, section: 'library' | 'co
   ];
   for (const signature of command.signatures) {
     lines.push(
-      `### ${[command.name, ...(signature.prefix ?? [])].join(' ')}`,
+      `### ${[command.name, ...(signature.prefix ?? [])].join(' ')}${signature.input ? ' with pipeline input' : ''}`,
       code(signatureText(command, signature)),
     );
     if (signature.terminalOnly)
@@ -85,7 +90,12 @@ export function commandPage(command: DocumentedCommand, section: 'library' | 'co
         );
       lines.push('');
     }
-    lines.push('**Returns:** ' + inline(displayType(signature.result)) + '.', '');
+    lines.push(
+      signature.resolveResult
+        ? 'The result type follows the selected field or row shape.'
+        : '**Returns:** ' + inline(displayType(signature.result)) + '.',
+      '',
+    );
   }
   if (command.autoDisplay === false)
     lines.push(

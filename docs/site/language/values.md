@@ -33,6 +33,17 @@ echo $notes[0].name
 Indexing starts at zero. A missing record field is a type error; an index outside
 the list is a runtime error. Lists and records are immutable values.
 
+`get` extracts a field or column. `select` keeps the row structure and projects
+the requested fields. Quote keys when they contain punctuation or spaces. Use
+bracket access such as `$row["display.name"]` to read a literal key containing
+a dot.
+
+```sc
+let rows = [{name: "archive", active: true}, {name: "draft", active: false}]
+$rows | get name
+$rows | select name
+```
+
 ## Annotations and aliases
 
 ```sc
@@ -46,6 +57,8 @@ echo $titles
 Empty lists need an expected element type, supplied by an annotation, argument,
 or function result. Records are structurally typed: required fields must match;
 additional fields are allowed.
+When a list has rows with different fields, its inferred element type includes
+the fields that all rows have with compatible types.
 
 There are no null values, classes, methods, implicit conversions, or `any`.
 The game’s [`File` type](/commands/#game-provided-types) is supplied by its host.

@@ -1,6 +1,6 @@
-import type { ValueCommand } from '../command.js';
+import { withPipeline, type ValueCommand } from '../command.js';
 import { string } from '../../types.js';
-export const trim: ValueCommand = {
+const trimCommand: ValueCommand = {
   name: 'trim',
   category: 'Strings',
   examples: [
@@ -23,3 +23,4 @@ export const trim: ValueCommand = {
   ],
   execute: ([text]) => ({ value: (text as string).trim() }),
 };
+export const trim = withPipeline(trimCommand, 0);

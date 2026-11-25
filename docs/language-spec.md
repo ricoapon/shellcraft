@@ -7,7 +7,7 @@ Draft v0.1.
 - The terminal and `.sc` scripts use the same language and commands.
 - Statements execute sequentially. Newlines or `;` separate statements; `{ ... }` forms a block. Newlines inside parentheses, lists, and records are whitespace.
 - A script executes its top-level statements. No entry function or export declaration is required. `$args` contains its arguments as `list<string>`.
-- An uncaptured command result is displayed by the terminal, including inside blocks and scripts. Assignment, arguments, conditions, and `return` consume results without displaying them. `void` produces no display.
+- The terminal displays uncaptured statement results. Pipelines display their final result only. Value-producing blocks use their final expression as the result. Assignment, arguments, conditions, and `return` consume results. A command can explicitly display a value as an effect. `void` produces no automatic display.
 - Syntax and type checking complete before execution. Runtime errors stop execution; completed filesystem changes and submissions remain applied.
 - Execution is synchronous and subject to game execution, memory, and output limits.
 
@@ -22,7 +22,7 @@ let first = $files[0]
 echo $first.path
 ```
 
-- Names are case-sensitive. Variable, parameter, field, and type names match `[A-Za-z_][A-Za-z0-9_]*`; command names additionally permit `-` after the first character.
+- Names are case-sensitive. Variable, parameter, and type names match `[A-Za-z_][A-Za-z0-9_]*`. Command names also permit `-` after the first character. Use a double-quoted key for a record field outside the identifier syntax and bracket access to read it.
 - `#` starts a comment outside strings. Keywords cannot be used as variable, parameter, type, or command names; they may be used as record field names.
 - Command calls use `name argument ...`; built-in subcommands use fixed names such as `mission submit`.
 - Value operations are ordinary commands available identically in the terminal and scripts: `contains "hello world" "world"`, `split "=" "password=secret"`. Dot notation accesses record fields only; method calls such as `$text.split("=")` are unsupported.
@@ -55,6 +55,8 @@ type Credential = {release: string, password: string}
 - `let` declares an immutable binding; `mut` declares a reassignable binding. Both require initializers. Reassignment uses `$name = expression`.
 - Lists and records are immutable values. Updating a collection means assigning a replacement value to a mutable binding.
 - Empty lists require an expected element type from an annotation, argument, or return signature.
+- Without an expected type, a list of records infers the fields all rows share with compatible types. Extra fields remain in the values.
+- `start..end` and `start..<end` produce `list<number>` from safe integer bounds. The first includes the end, and the second excludes it. Reversed bounds count down. Ranges obey the existing execution budget and 10,000-element list limit.
 - Record compatibility is structural: every required field must exist with a compatible type; additional fields are allowed. `type Name = ...` declares a top-level alias.
 - Blocks have lexical scope. Bindings/parameters, types, and commands have separate namespaces. Redeclaring or shadowing a visible name within a program is an error. A later terminal submission may replace a top-level binding, type alias, or function; existing functions are rechecked against replacement signatures.
 
@@ -113,7 +115,8 @@ let text = (read-note /notes/access.txt)
 
 - `def name [parameter: Type, ...] -> Type { ... }` defines a command. Parameters and return types are required; use `-> void` for procedures.
 - Functions are top-level, may call each other recursively, and are visible throughout their source file. They access parameters, local variables, and other commands; they do not capture top-level variables or `$args`.
-- Arguments are positional and required; defaults, variadic parameters, overloading, closures, and function values are unsupported for user functions.
+- User command arguments are positional and required. Inline closures are accepted by built-in operations that declare a callback.
+- `def name [arguments]: Input -> Result { ... }` takes a typed pipeline input as `$in` and returns its final expression or an explicit `return`. Use `void` as the input type for a value-producing body that acts as a source.
 - `return expression` exits with a value. Non-void functions must return their declared type on every path; loops are not assumed to execute or terminate. A void function may use bare `return` or reach its end. Bare `return` also stops a top-level script.
 - `use /home/lib/tools.sc` imports another file's functions and type aliases. Library files contain only `use`, `type`, and `def` declarations. Imports are top-level literal paths, resolved relative to the importing file; terminal-relative imports resolve under `/home`.
 - Imports are loaded once per execution. Circular imports, duplicate imported names, and replacement of built-in commands are errors.
@@ -128,7 +131,19 @@ let fields = (split "=" (cat /notes/access.txt))
 
 Parenthesized calls pass their typed result directly as an argument to the enclosing call. Inner results are not displayed, converted to terminal text, flattened, or implicitly iterated. A `void` result cannot be used as an argument. `echo` explicitly prints its argument and returns that same typed value. For example, `let copy = (echo "hello")` prints hello and stores the string in copy. A standalone echo prints once; nested echoes each print once.
 
-There is no pipe operator. Intermediate variables may replace nested calls without changing their meaning.
+The pipe operator passes a value to the next stage as its declared input, independently of the stage's arguments. The checker verifies every stage before execution. Stages execute once in order. An uncaptured pipeline displays its final value. A pipe may start or end a line for multiline pipelines.
+
+```text
+let names = (
+  [{name: "Ada", score: 9}, {name: "Bo", score: 3}]
+  | where {|row| $row.score >= 5}
+  | get name
+)
+```
+
+`each` maps a list and `where` filters it. Their inline closure has one typed parameter, inferred from the input list. A closure reads immutable bindings from its enclosing scope and produces its final expression. `get` extracts a literal field path or numeric index. `select` projects literal field names while preserving the row structure.
+
+`if condition { ... } else { ... }` can be used as a value expression. Its branches must produce compatible types, and only the selected branch runs.
 
 ## Built-in commands
 
@@ -191,7 +206,7 @@ Patterns are limited to 256 characters and inputs to 250,000 characters; results
 
 ### Structured text
 
-`from-json<T>` accepts primitive, list, and record types or their aliases. Malformed JSON, missing required fields, and incompatible values are runtime errors. Additional record fields are discarded. Null is rejected wherever a typed value is required. No numeric/string coercion occurs.
+`from-json<T>` accepts primitive, list, and record types or their aliases. It accepts text as a positional argument or pipeline input. Malformed JSON, missing required fields, and incompatible values are runtime errors. Shape errors identify the failing field or index. The decoder projects the fields declared by the schema and validates values without coercion.
 
 ```text
 type Release = {release: string}

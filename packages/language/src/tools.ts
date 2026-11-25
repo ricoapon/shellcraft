@@ -5,7 +5,7 @@ import { Checker } from './checker.js';
 import type { CheckedProgram, Symbols } from './checker.js';
 import { LanguageError, list, typeName } from './types.js';
 import type { LanguageHost, Location, Type } from './types.js';
-import type { Statement } from './ast.js';
+import type { Statement, TypeNode } from './ast.js';
 import { lexicalTokens } from './syntax.js';
 export interface ToolSymbol {
   name: string;
@@ -29,7 +29,7 @@ export interface LanguageTools {
 }
 export interface ToolContext {
   host: LanguageHost;
-  analyze(source: string, path: string, terminal: boolean): CheckedProgram;
+  analyze(source: string, path: string, terminal: boolean, recoverTypes?: boolean): CheckedProgram;
   declarations: Symbols;
   commands: readonly { name: string; description?: string; usage?: string }[];
   paths(
@@ -38,6 +38,43 @@ export interface ToolContext {
     sourcePath: string,
   ): readonly { path: string; type: 'file' | 'directory' }[];
   values?: CompletionEnvironment['values'];
+}
+function completePrefix(partial: string): string {
+  const opened: string[] = [];
+  const closing: Record<string, string> = { '(': ')', '[': ']', '{': '}' };
+  for (const token of lexicalTokens(partial).tokens) {
+    if (Object.hasOwn(closing, token.image)) opened.push(token.image);
+    if ([')', ']', '}'].includes(token.image)) opened.pop();
+  }
+  return (
+    partial +
+    opened
+      .reverse()
+      .map((c) => closing[c])
+      .join('')
+  );
+}
+
+export function typeSyntax(t: TypeNode): string {
+  if (t.element) return 'list<' + typeSyntax(t.element) + '>';
+  if (t.fields)
+    return (
+      '{' +
+      Object.entries(t.fields)
+        .map(
+          ([key, field]) =>
+            (/^[A-Za-z_]\w*$/.test(key) ? key : JSON.stringify(key)) + ': ' + typeSyntax(field),
+        )
+        .join(', ') +
+      '}'
+    );
+  return t.name;
+}
+
+export function definitionUsage(s: Extract<Statement, { kind: 'def' }>): string {
+  const parameters = s.parameters.map((p) => p.name + ': ' + typeSyntax(p.type)).join(', ');
+  const input = s.valueBody ? ': ' + (s.input ? typeSyntax(s.input) : 'void') : '';
+  return `${s.name} [${parameters}]${input} -> ${typeSyntax(s.result)}`;
 }
 export function languageTools(
   source: string,
@@ -74,22 +111,8 @@ export function languageTools(
   // Recover complete preceding statements for completion while the current line is incomplete.
   if (!checked) {
     const partial = source.slice(0, offset).replace(/\.$/, '');
-    const opened: string[] = [];
-    for (const token of lexicalTokens(partial).tokens) {
-      if (['(', '[', '{'].includes(token.image)) opened.push(token.image);
-      if ([')', ']', '}'].includes(token.image)) opened.pop();
-    }
-    const closing: Record<string, string> = { '(': ')', '[': ']', '{': '}' };
     try {
-      checked = context.analyze(
-        partial +
-          opened
-            .reverse()
-            .map((c) => closing[c])
-            .join(''),
-        path,
-        terminal,
-      );
+      checked = context.analyze(completePrefix(partial), path, terminal, true);
     } catch {
       /* Recover an earlier valid submission below. */
     }
@@ -97,7 +120,7 @@ export function languageTools(
       breaks = [...prefix.matchAll(/[;\n]/g)].map((m) => m.index!);
     for (const end of checked ? [] : [...breaks.reverse().slice(0, 20), 0]) {
       try {
-        checked = context.analyze(source.slice(0, end), path, terminal);
+        checked = context.analyze(source.slice(0, end), path, terminal, true);
         break;
       } catch {
         /* Earlier valid prefix may still provide symbols. */
@@ -165,15 +188,18 @@ export function languageTools(
         const t = s.annotation ? resolver.resolve(s.annotation) : checked?.types.get(s.value);
         make(s.name, t, 'variable', s.at, scope);
       } else if (s.kind === 'def') {
-        const range = blockRange(s.body, scope),
-          sig =
-            s.name +
-            ' [' +
-            s.parameters.map((p) => p.name + ': ' + typeName(resolver.resolve(p.type))).join(', ') +
-            '] -> ' +
-            typeName(resolver.resolve(s.result));
-        make(s.name, undefined, 'command', s.at, root, sig);
+        make(s.name, undefined, 'command', s.at, root, definitionUsage(s));
+        if (s.at.source !== path) continue;
+        const range = blockRange(s.body, scope);
         if (offset > range.start && offset < range.end) inFunction = true;
+        if (s.input)
+          make(
+            'in',
+            resolver.resolve(s.input),
+            'variable',
+            { ...s.at, source: '<pipeline input>' },
+            range,
+          );
         for (const p of s.parameters) {
           const at = { ...s.at, offset: source.indexOf(p.name, s.at.offset + s.name.length + 4) };
           make(p.name, resolver.resolve(p.type), 'variable', at, range);
@@ -193,6 +219,11 @@ export function languageTools(
   };
   try {
     if (checked) gather(checked.statements);
+    for (const [expr, type] of checked?.callbackInputs ?? []) {
+      if (expr.kind !== 'closure' || expr.at.source !== path) continue;
+      const range = braces.find((b) => b.start === expr.at.offset);
+      if (range) make(expr.parameter, type, 'variable', expr.atParameter, range);
+    }
   } catch {
     /* Invalid annotations already have diagnostics. */
   }
@@ -222,6 +253,25 @@ export function languageTools(
       !(inFunction && s.kind === 'variable' && s.start === 0),
   );
   const before = source.slice(0, offset);
+  const scriptInputs = new Map<string, Type>();
+  for (const [name, fn] of (checked?.symbols ?? context.declarations).functions)
+    if (fn.input) scriptInputs.set(name, resolver.resolve(fn.input));
+  const pipelineInput = (at: number) => {
+    for (const [call, resolution] of checked?.calls ?? [])
+      if (call.pipe?.source === path && call.pipe.offset === at) return resolution.input;
+    // Truncate the incomplete stage, then check the preceding value in its original scope.
+    try {
+      const prior = context.analyze(
+        completePrefix(source.slice(0, at).trimEnd()),
+        path,
+        terminal,
+        true,
+      );
+      return [...prior.types].filter(([expression]) => expression.at.source === path).at(-1)?.[1];
+    } catch {
+      return undefined;
+    }
+  };
   Object.assign(
     result,
     completionsAt(source, path, offset, terminal, visible, {
@@ -229,6 +279,8 @@ export function languageTools(
       natives: context.host.commands(),
       paths: context.paths,
       values: context.values,
+      scriptInputs,
+      pipelineInput,
     }),
   );
   const reference = /\$?([A-Za-z_][\w-]*)$/.exec(before)?.[1];
@@ -236,7 +288,7 @@ export function languageTools(
     result.hover =
       visible.find((s) => s.name === reference)?.detail ??
       context.commands.find((c) => c.name === reference)?.usage;
-  const call = /(?:^|[;(])\s*([A-Za-z_][\w-]*)\s+[^()]*$/.exec(
+  const call = /(?:^|[;(|])\s*([A-Za-z_][\w-]*)\s+[^()]*$/.exec(
     before.slice(before.lastIndexOf('\n') + 1),
   );
   if (call)

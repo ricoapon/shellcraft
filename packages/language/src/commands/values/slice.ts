@@ -1,10 +1,14 @@
-import type { ValueCommand } from '../command.js';
+import { withPipeline, type ValueCommand } from '../command.js';
 import { number, string } from '../../types.js';
-export const slice: ValueCommand = {
+const sliceCommand: ValueCommand = {
   name: 'slice',
   category: 'Strings',
   examples: [
-    { description: 'Extract a substring', source: 'slice 0 5 "hello world"', expected: ['hello'] },
+    {
+      description: 'Extract a substring',
+      source: 'slice 0 5 "hello world"',
+      expected: ['hello'],
+    },
   ],
   usage: 'slice <start> <end> <text>',
   description: 'Extract a substring.',
@@ -33,3 +37,4 @@ export const slice: ValueCommand = {
     return { value: chars.slice(start as number, end as number).join('') };
   },
 };
+export const slice = withPipeline(sliceCommand, 2);

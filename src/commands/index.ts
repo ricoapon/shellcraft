@@ -30,7 +30,7 @@ const sharedCommands: readonly Command[] = [
   version,
   ...valueCommands.map((command): Command => ({
     ...command,
-    execute: (args, _system, type) => command.execute(args, type),
+    execute: (args, _system, type, context) => command.execute(args, type, context),
   })),
 ];
 

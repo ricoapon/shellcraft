@@ -1,6 +1,6 @@
-import type { ValueCommand } from '../command.js';
+import { withPipeline, type ValueCommand } from '../command.js';
 import { list, string } from '../../types.js';
-export const split: ValueCommand = {
+const splitCommand: ValueCommand = {
   name: 'split',
   category: 'Strings',
   examples: [
@@ -27,3 +27,4 @@ export const split: ValueCommand = {
     return { value: (text as string).split(separator as string) };
   },
 };
+export const split = withPipeline(splitCommand, 1);

@@ -33,6 +33,25 @@ echo (absolute -4)
 Parameters are positional and required. User functions do not support optional
 arguments, overloads, generics, or function values.
 
+## Define a pipeline stage
+
+Put the pipeline input type after the parameter list. The command reads its typed
+input as `$in` and returns its final expression. Use `return` to exit early.
+
+```sc
+type Entry = {name: string, score: number}
+
+def qualifies [minimum: number]: Entry -> bool {
+  $in.score >= $minimum
+}
+
+{name: "Ada", score: 9} | qualifies 5
+```
+
+Use `def name []: void -> number { 42 }` for a command that produces a value
+without taking pipeline input. The earlier `def name [] -> number { return 42 }`
+form uses explicit returns.
+
 ## Import declarations
 
 Use `use` with a literal module path. For example, in the game:
@@ -43,7 +62,8 @@ use lib/notes.sc
 
 A library contains only `use`, `type`, and `def` declarations. Imports load once
 per execution; cycles and duplicate names are errors. Functions cannot replace
-built-in commands.
+built-in commands. Save a pipeline command and its types in a library to use it
+from either a saved script or the terminal.
 
 The host resolves and authorizes imports. In Shellcraft, imports stay in your
 personal script workspace. Relative paths resolve from the importing source file.

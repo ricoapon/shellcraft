@@ -23,12 +23,12 @@ it('runs a complete script with standard commands and host-resolved libraries', 
         autoDisplay: false,
       },
     ],
-    invoke: async (name, args, type) => {
+    invoke: async (name, args, type, context) => {
       if (name === 'echo') {
         output.push(args[0]);
         return args[0];
       }
-      return commands.get(name)!.execute(args, type).value;
+      return (await commands.get(name)!.execute(args, type, context)).value;
     },
     display: (value) => output.push(value),
     read: (path) => readFileSync(new URL(path), 'utf8'),

@@ -1,8 +1,8 @@
 import { Checker, emptySymbols } from './checker.js';
 import type { CheckedProgram, Definition, Symbols } from './checker.js';
 import { parse } from './syntax.js';
-import type { Expr, Statement } from './syntax.js';
-import { equal, LanguageError } from './types.js';
+import type { Call, Expr, Statement } from './ast.js';
+import { checkResult, equal, LanguageError, MAX_LIST_LENGTH, typeName } from './types.js';
 import type { LanguageHost, Location, Value } from './types.js';
 
 interface Cell {
@@ -94,6 +94,7 @@ export class LanguageSession {
     source: string,
     path = '<terminal>',
     mode: 'terminal' | 'script' = 'terminal',
+    recoverTypes = false,
   ): CheckedProgram {
     this.bytes = 0;
     return new Checker(
@@ -101,7 +102,7 @@ export class LanguageSession {
       mode,
       mode === 'terminal' ? this.symbols : emptySymbols(this.host.types),
       this.host.types,
-    ).check(this.load(source, path));
+    ).check(this.load(source, path), recoverTypes);
   }
   async execute(source: string, options: ExecutionOptions = {}): Promise<void> {
     const mode = options.mode ?? 'terminal';
@@ -141,7 +142,7 @@ export class LanguageSession {
   private bounded(value: Value, at: Location): Value {
     if (
       (typeof value === 'string' && value.length > 250_000) ||
-      (Array.isArray(value) && value.length > 10_000)
+      (Array.isArray(value) && value.length > MAX_LIST_LENGTH)
     )
       throw new LanguageError(at, 'Value size limit exceeded.');
     const size = (v: Value, depth = 0): number => {
@@ -161,7 +162,12 @@ export class LanguageSession {
       throw new LanguageError(at, 'Execution allocation limit exceeded.');
     return value;
   }
-  private async block(body: Statement[], scope: Scope): Promise<void> {
+  private async block(
+    body: Statement[],
+    scope: Scope,
+    output: 'display' | 'discard' | 'return' = 'display',
+  ): Promise<Value | undefined> {
+    const nestedOutput = output === 'display' ? 'display' : 'discard';
     for (const s of body) {
       this.tick(s.at);
       try {
@@ -177,7 +183,14 @@ export class LanguageSession {
             break;
           case 'expression': {
             const value = await this.value(s.value, scope);
-            const commandName = s.value.kind === 'call' ? s.value.name : undefined;
+            if (output === 'return' && s === body.at(-1)) return value;
+            if (output !== 'display') break;
+            const commandName =
+              s.value.kind === 'call'
+                ? s.value.name
+                : s.value.kind === 'pipeline'
+                  ? s.value.stages.at(-1)?.name
+                  : undefined;
             const autoDisplay =
               commandName === undefined ||
               this.host.commands().find((command) => command.name === commandName)?.autoDisplay !==
@@ -185,12 +198,13 @@ export class LanguageSession {
             if (value !== undefined && autoDisplay) this.host.display(value);
             break;
           }
-          case 'if':
-            await this.block(
-              (await this.value(s.condition, scope)) ? s.yes : s.no,
-              new Scope(scope),
-            );
+          case 'if': {
+            const branch = (await this.value(s.condition, scope)) ? s.yes : s.no;
+            if (output === 'return' && s === body.at(-1))
+              return await this.block(branch, new Scope(scope), 'return');
+            await this.block(branch, new Scope(scope), nestedOutput);
             break;
+          }
           case 'for': {
             const values = (await this.value(s.value, scope)) as Value[];
             for (const value of values) {
@@ -198,7 +212,7 @@ export class LanguageSession {
               const local = new Scope(scope);
               local.values.set(s.name, { value, mutable: false });
               try {
-                await this.block(s.body, local);
+                await this.block(s.body, local, nestedOutput);
               } catch (error) {
                 if (!(error instanceof Flow) || error.kind === 'return') throw error;
                 if (error.kind === 'break') break;
@@ -210,7 +224,7 @@ export class LanguageSession {
             while (await this.value(s.condition, scope)) {
               this.tick(s.at);
               try {
-                await this.block(s.body, new Scope(scope));
+                await this.block(s.body, new Scope(scope), nestedOutput);
               } catch (error) {
                 if (!(error instanceof Flow) || error.kind === 'return') throw error;
                 if (error.kind === 'break') break;
@@ -229,12 +243,19 @@ export class LanguageSession {
       }
     }
   }
-  private async call(fn: Definition, args: Value[], at: Location): Promise<Value | undefined> {
-    if (++this.depth > 100) throw new LanguageError(at, 'Function call depth limit exceeded.');
+  private async call(
+    fn: Definition,
+    args: Value[],
+    at: Location,
+    input?: Value,
+  ): Promise<Value | undefined> {
+    if (this.depth >= 100) throw new LanguageError(at, 'Function call depth limit exceeded.');
+    this.depth++;
     const local = new Scope();
     fn.parameters.forEach((p, i) => local.values.set(p.name, { value: args[i], mutable: false }));
+    if (input !== undefined) local.values.set('in', { value: input, mutable: false });
     try {
-      await this.block(fn.body, local);
+      return await this.block(fn.body, local, fn.valueBody ? 'return' : 'display');
     } catch (error) {
       if (error instanceof Flow && error.kind === 'return') return error.value;
       if (error instanceof LanguageError)
@@ -247,6 +268,36 @@ export class LanguageSession {
     } finally {
       this.depth--;
     }
+  }
+  private async invoke(e: Call, scope: Scope, input?: Value): Promise<Value | undefined> {
+    const { signature, result: expected, typeArgument } = this.checked.calls.get(e)!;
+    const closure = signature.callback ? e.args.at(-1) : undefined;
+    const args: Value[] = [];
+    for (const argument of e.args)
+      if (argument !== closure) args.push((await this.value(argument, scope))!);
+    const fn = this.symbols.functions.get(e.name);
+    const result = fn
+      ? await this.call(fn, args, e.at, input)
+      : await this.host.invoke(e.name, args, typeArgument, {
+          signature,
+          input,
+          callback:
+            closure?.kind === 'closure'
+              ? async (value) => {
+                  this.tick(closure.at);
+                  const local = new Scope(scope);
+                  local.values.set(closure.parameter, { value, mutable: false });
+                  return (await this.block(closure.body, local, 'return'))!;
+                }
+              : undefined,
+        });
+    const value = result === undefined ? undefined : this.bounded(result, e.at);
+    if (!fn && !checkResult(value, expected, () => this.tick(e.at)))
+      throw new LanguageError(
+        e.at,
+        `${e.name} returned a value outside its declared type ${typeName(expected)}.`,
+      );
+    return value;
   }
   private async value(e: Expr, scope: Scope): Promise<Value | undefined> {
     this.tick(e.at);
@@ -270,9 +321,15 @@ export class LanguageSession {
         case 'field':
           return ((await this.value(e.value, scope)) as Record<string, Value>)[e.field];
         case 'index': {
-          const values = (await this.value(e.value, scope)) as Value[],
-            index = (await this.value(e.index, scope)) as number;
-          if (!Number.isInteger(index) || index < 0 || index >= values.length)
+          const values = (await this.value(e.value, scope))!,
+            index = (await this.value(e.index, scope))!;
+          if (!Array.isArray(values)) return (values as Record<string, Value>)[index as string];
+          if (
+            typeof index !== 'number' ||
+            !Number.isInteger(index) ||
+            index < 0 ||
+            index >= values.length
+          )
             throw new Error('List index out of range.');
           return values[index];
         }
@@ -329,15 +386,47 @@ export class LanguageSession {
           if (!Number.isFinite(n)) throw new Error('Arithmetic result must be finite.');
           return n;
         }
-        case 'call': {
-          const args: Value[] = [];
-          for (const argument of e.args) args.push((await this.value(argument, scope))!);
-          const fn = this.symbols.functions.get(e.name);
-          const result = fn
-            ? await this.call(fn, args, e.at)
-            : await this.host.invoke(e.name, args, this.checked.typeArguments.get(e));
-          return result === undefined ? undefined : this.bounded(result, e.at);
+        case 'call':
+          return await this.invoke(e, scope);
+        case 'pipeline': {
+          let input = await this.value(e.head, scope);
+          for (const stage of e.stages) {
+            this.tick(stage.at);
+            try {
+              input = await this.invoke(stage, scope, input);
+            } catch (error) {
+              if (error instanceof LanguageError || error instanceof Flow) throw error;
+              throw new LanguageError(
+                stage.at,
+                error instanceof Error ? error.message : String(error),
+              );
+            }
+          }
+          return input;
         }
+        case 'range': {
+          const start = (await this.value(e.start, scope)) as number;
+          const end = (await this.value(e.end, scope)) as number;
+          if (!Number.isSafeInteger(start) || !Number.isSafeInteger(end))
+            throw new Error('Range bounds must be safe integers.');
+          const length = Math.abs(end - start) + (e.exclusive ? 0 : 1);
+          if (length > MAX_LIST_LENGTH) throw new Error('Range exceeds the list size limit.');
+          const direction = start <= end ? 1 : -1;
+          const values: Value[] = [];
+          for (let i = 0; i < length; i++) {
+            this.tick(e.at);
+            values.push(start + i * direction);
+          }
+          return this.bounded(values, e.at);
+        }
+        case 'conditional':
+          return this.block(
+            (await this.value(e.condition, scope)) ? e.yes : e.no,
+            new Scope(scope),
+            'return',
+          );
+        case 'closure':
+          throw new Error('Expected a checked callback argument.');
       }
     } catch (error) {
       if (error instanceof LanguageError || error instanceof Flow) throw error;

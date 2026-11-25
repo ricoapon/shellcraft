@@ -324,8 +324,13 @@ export class GameEngine {
     return languageTools(source, path, offset, terminal, {
       host: this.terminal.language.host,
       declarations: this.terminal.language.declarations,
-      analyze: (source, path, terminal) =>
-        this.terminal.language.analyze(source, path, terminal ? 'terminal' : 'script'),
+      analyze: (source, path, terminal, recoverTypes) =>
+        this.terminal.language.analyze(
+          source,
+          path,
+          terminal ? 'terminal' : 'script',
+          recoverTypes,
+        ),
       commands: this.terminal.available(),
       values: (name) => {
         if (name === 'host')

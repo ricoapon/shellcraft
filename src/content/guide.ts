@@ -17,6 +17,12 @@ export const guideSections = [
     code: 'let direction = "right"\nwalk $direction',
   },
   {
+    id: 'pipelines',
+    title: 'Pipe structured values',
+    text: 'Use | to pass typed values between commands. Ranges such as 1..3 provide lists for loops and pipelines. Use a callback with each to transform every item.',
+    code: '1..3 | each {|step| $step * 2}',
+  },
+  {
     id: 'recovery',
     title: 'Saves and recovery',
     text: 'Your position, workspace files, and editor drafts are saved in this browser. Terminal output, history, and interpreter declarations are never saved. Use save export or save import to handle backups.',

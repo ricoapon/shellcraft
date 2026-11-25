@@ -26,10 +26,10 @@ if (!file) {
   );
   const host = {
     commands: () => [...commands.values()],
-    invoke: async (name, values, type) => {
+    invoke: async (name, values, type, context) => {
       const command = commands.get(name);
       if (!command) throw new Error('Unknown command: ' + name);
-      return command.execute(values, type).value;
+      return (await command.execute(values, type, context)).value;
     },
     display,
     resolveImport: (specifier, source) => {

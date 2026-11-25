@@ -1,5 +1,5 @@
 import type { CommandSystem } from './system';
-import type { NativeCommand, Type, Value } from '@shellcraft/language';
+import type { NativeCallContext, NativeCommand, Type, Value } from '@shellcraft/language';
 import { nothing, string } from '@shellcraft/language';
 import type { CommandInfo } from '@shellcraft/language';
 export { commandHelp } from '@shellcraft/language';
@@ -12,12 +12,13 @@ export interface CommandResult {
   clearScreen?: true;
   action?: 'export' | 'import' | 'reset';
 }
-export interface Command extends CommandInfo, NativeCommand {
+export interface Command extends Omit<CommandInfo, 'signatures'>, NativeCommand {
   unlocked?(system: CommandSystem): boolean;
   execute(
     args: readonly Value[],
     system: CommandSystem,
     typeArgument?: Type,
+    context?: NativeCallContext,
   ): CommandResult | Promise<CommandResult>;
 }
 export const textSignature = (minimum = 0, maximum = minimum, terminalOnly = false) => ({
