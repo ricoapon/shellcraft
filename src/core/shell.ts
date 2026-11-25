@@ -1,5 +1,6 @@
 import { CommandRegistry } from '../commands/registry';
 import { commandHelp } from '../commands/command';
+import { ai, readAiPrompt } from '../commands/ai';
 import type { Command, CommandInfo, CommandResult } from '../commands/command';
 import type { CommandSystem } from '../commands/system';
 import { definitionUsage, LanguageSession } from '@shellcraft/language';
@@ -56,6 +57,7 @@ export class Shell {
         const result = await this.registry.execute(name, args, type, context);
         if (result.clearScreen) this.effects.clearScreen = true;
         if (result.action) this.effects.action = result.action;
+        if (result.aiPrompt !== undefined) this.effects.aiPrompt = result.aiPrompt;
         for (const line of result.output ?? []) this.print(line);
         return result.value;
       },
@@ -89,7 +91,8 @@ export class Shell {
     this.effects = {};
     try {
       if (input.length > MAX_INPUT_LENGTH) throw new Error('Input exceeds 250 KB.');
-      await this.language.execute(input);
+      const prompt = this.registry.has(ai.name) ? readAiPrompt(input) : undefined;
+      await this.language.execute(prompt === undefined ? input : `ai ${JSON.stringify(prompt)}`);
     } catch (error) {
       this.effects.error = error instanceof Error ? error.message : String(error);
       this.lines.push(this.effects.error);

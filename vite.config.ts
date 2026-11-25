@@ -23,6 +23,8 @@ export default defineConfig(({ mode }) => {
         },
       },
     ],
+    // WebLLM is first imported by a worker. Discover it up front to avoid a reload mid-command.
+    optimizeDeps: { include: ['@mlc-ai/web-llm'] },
     worker: { format: 'es' },
     // monaco-vim still imports Monaco's pre-0.56 internal package paths.
     resolve: { alias: [{ find: 'monaco-editor/esm/vs', replacement: 'monaco-editor' }] },

@@ -31,6 +31,28 @@ The editor provides highlighting, completion, diagnostics, hover, signatures, va
 
 See [language specification](docs/language-spec.md) and `guide` for syntax and small examples.
 
+## Local AI prototype
+
+Type `ai How do I loop over a list in Shellcraft?` in the browser terminal.
+WebLLM runs the 4-bit Qwen2.5-Coder 0.5B Instruct model in a Web Worker. The
+first request downloads roughly 290 MB of model files plus the inference
+runtime. WebLLM caches model files in the browser. Use HTTPS or localhost with
+WebGPU and 16-bit shader support. Prompts and inference stay on the device.
+
+By default, WebLLM downloads the [model files](https://huggingface.co/mlc-ai/Qwen2.5-Coder-0.5B-Instruct-q4f16_1-MLC/tree/main)
+from Hugging Face and the [compiled WebGPU Wasm module](https://raw.githubusercontent.com/mlc-ai/binary-mlc-llm-libs/main/web-llm-models/v0_2_87/base/Qwen2-0.5B-Instruct-q4f16_1_cs1k-webgpu.wasm)
+from GitHub. To serve an approved copy from the game's own origin, set
+`VITE_AI_SELF_HOSTED=1` before starting Vite or building the site. Put the
+model repository files under `public/ai-model/resolve/main/`, preserving
+their names, and save the matching Wasm module as `public/ai-model/model.wasm`.
+Vite serves that directory in development and copies it into the production
+build. The prototype runs in the browser without an Ollama installation.
+
+Each question gets the language quick tour and up to two relevant excerpts
+from the Shellcraft docs, selected by keyword. Treat the streamed answer as
+text you can inspect. Press Ctrl+C to stop loading or generation and keep
+any output already displayed.
+
 ## Workspace and persistence
 
 The `edit`, `vim`, `run`, and `use` commands access your personal `/home` notebook.

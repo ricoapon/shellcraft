@@ -17,6 +17,7 @@ import { hostname } from './hostname';
 import { version } from './version';
 import { walk } from './walk';
 import { workspaceList } from './workspace-list';
+import { ai } from './ai';
 
 const sharedCommands: readonly Command[] = [
   guide,
@@ -28,6 +29,7 @@ const sharedCommands: readonly Command[] = [
   clear,
   help,
   version,
+  ai,
   ...valueCommands.map((command): Command => ({
     ...command,
     execute: (args, _system, type, context) => command.execute(args, type, context),

@@ -3,6 +3,7 @@ node_modules/
 dist/
 *.tsbuildinfo
 /examples/showcase-save.json
+/public/ai-model/
 /docs/site/.vitepress/cache/
 /docs/site/.vitepress/.temp/
 /docs/site/.generated/

@@ -33,6 +33,7 @@ export interface EngineReply {
   host: string;
   directory: string;
   action?: 'export' | 'import' | 'reset';
+  aiPrompt?: string;
 }
 export interface EngineView {
   host: string;
@@ -104,6 +105,7 @@ export class GameEngine {
     let values: import('@shellcraft/language').Value[] = [];
     let clearScreen: true | undefined,
       action: EngineReply['action'],
+      aiPrompt: string | undefined,
       errorMessage: string | undefined;
     const { host, directory } = this.location();
     if (!input.trim()) return { output: [], host, directory };
@@ -113,6 +115,7 @@ export class GameEngine {
       errorMessage = result.error;
       values = result.values ?? [];
       action = result.action;
+      aiPrompt = result.aiPrompt;
       for (const line of result.output ?? []) this.print(line);
     } catch (error) {
       errorMessage = error instanceof Error ? error.message : String(error);
@@ -146,6 +149,7 @@ export class GameEngine {
       clearScreen,
       ...current,
       action,
+      ...(aiPrompt === undefined ? {} : { aiPrompt }),
     };
   }
   private createCommandSystem(): CommandSystem {

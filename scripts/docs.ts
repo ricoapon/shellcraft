@@ -95,13 +95,15 @@ export function documentation(base: string): Plugin {
         throw error;
       }
       server.middlewares.use((req, res, next) => {
-        const pathname = req.url?.split('?')[0];
+        const [pathname, query] = (req.url ?? '').split('?', 2);
         if (pathname === docsBase.slice(0, -1)) {
           res.writeHead(302, {
             Location: docsBase + (req.url?.includes('?') ? '?' + req.url.split('?')[1] : ''),
           });
           res.end();
-        } else if (pathname?.startsWith(docsBase) && docs) docs.middlewares(req, res, next);
+        } // Raw imports of the authored Markdown belong to the game's Vite server.
+        else if (pathname.startsWith(docsBase) && docs && !new URLSearchParams(query).has('raw'))
+          docs.middlewares(req, res, next);
         else next();
       });
       const changed = (file: string) => {

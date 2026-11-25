@@ -27,4 +27,10 @@ export const guideSections = [
     title: 'Saves and recovery',
     text: 'Your position, workspace files, and editor drafts are saved in this browser. Terminal output, history, and interpreter declarations are never saved. Use save export or save import to handle backups.',
   },
+  {
+    id: 'ai',
+    title: 'Ask about Shellcraft',
+    text: 'Ask a question with ai <prompt>. The first run downloads a local model in a WebGPU browser. Answers stream into the terminal, and Ctrl+C stops the current request.',
+    code: 'ai How do I loop over a list in Shellcraft?',
+  },
 ] as const;

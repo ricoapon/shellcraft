@@ -6,6 +6,7 @@ import type { RequestType } from '../game/protocol';
 import type { TranscriptEntry } from '../core/shell';
 import { Terminal } from './Terminal';
 import { WorldMap } from './WorldMap';
+import { askLocalAi } from './ai/client';
 
 const Editor = lazy(() => import('./editor/Editor'));
 
@@ -122,10 +123,15 @@ export function App() {
       if (importInput.current) importInput.current.value = '';
     }
   }
-  async function command(input: string): Promise<EngineReply> {
+  async function command(
+    input: string,
+    signal: AbortSignal,
+    write: (text: string) => void,
+  ): Promise<EngineReply> {
     setFailure('');
     const response = await request('command', input);
     const reply = response.reply!;
+    if (reply.aiPrompt !== undefined) await askLocalAi(reply.aiPrompt, signal, write);
     if (reply.action === 'export') await exportSave();
     if (reply.action === 'import') importInput.current?.click();
     if (
