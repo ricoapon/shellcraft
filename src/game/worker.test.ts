@@ -13,8 +13,9 @@ let id = 0;
 async function request(type: RequestType, payload?: unknown) {
   const next = ++id;
   worker.onmessage!({ data: { id: next, type, payload } });
-  await vi.waitFor(() => expect(responses.some((r) => r.id === next)).toBe(true));
-  return responses.find((r) => r.id === next)!;
+  const isReply = (r: GameResponse) => r.id === next && r.chunk === undefined;
+  await vi.waitFor(() => expect(responses.some(isReply)).toBe(true));
+  return responses.find(isReply)!;
 }
 afterAll(async () => {
   vi.unstubAllGlobals();

@@ -33,8 +33,13 @@ export function askLocalAi(
     worker.onerror = (event) =>
       finish(new Error(event.message || 'Local AI worker failed to load.'));
     worker.onmessage = ({ data }: MessageEvent<AiEvent>) => {
-      if (data.kind === 'text') write(data.text);
-      else if (data.kind === 'error') finish(new Error(data.message));
+      if (data.kind === 'text') {
+        try {
+          write(data.text);
+        } catch (error) {
+          finish(error);
+        }
+      } else if (data.kind === 'error') finish(new Error(data.message));
       else finish();
     };
     worker.postMessage(prompt);

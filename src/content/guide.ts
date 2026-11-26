@@ -31,6 +31,6 @@ export const guideSections = [
     id: 'ai',
     title: 'Ask about Shellcraft',
     text: 'Ask a question with ai <prompt>. The first run downloads a local model in a WebGPU browser. Answers stream into the terminal, and Ctrl+C stops the current request.',
-    code: 'ai How do I loop over a list in Shellcraft?',
+    code: 'ai "How do I loop over a list in Shellcraft?"',
   },
 ] as const;

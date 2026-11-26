@@ -3,7 +3,6 @@ import { Terminal as Xterm } from '@xterm/xterm';
 import { FitAddon } from '@xterm/addon-fit';
 import { Readline } from './readline';
 import { CommandHistory } from './history';
-import { readAiPrompt } from '../commands/ai';
 
 import type { TranscriptEntry } from '../core/shell';
 import type { EngineReply } from '../game/engine';
@@ -70,7 +69,7 @@ export function Terminal({ initialEntries, inLevel, onCommand, onOpenSource, ins
       let listing: { source: string; cursor: number; labels: string[] } | undefined;
       let restore: { source: string; cursor: number } | undefined;
       let promptController: AbortController | undefined;
-      let aiController: AbortController | undefined;
+      let commandController: AbortController | undefined;
       let completionQueue = Promise.resolve();
       const apply = (edit: { source: string; cursor: number }) => {
         applying = true;
@@ -129,14 +128,12 @@ export function Terminal({ initialEntries, inLevel, onCommand, onOpenSource, ins
               if (inputActive) apply(edit);
             });
           }
-          return readAiPrompt(line) === undefined ? highlightSource(line) : plainText(line);
+          return highlightSource(line);
         },
         highlightChar: () => true,
         highlightPrompt,
       });
-      readline.setCheckHandler(
-        (source) => readAiPrompt(source) !== undefined || !isIncomplete(source),
-      );
+      readline.setCheckHandler((source) => !isIncomplete(source));
       // Readline owns Shift+Enter. Capture completion and recall before xterm.
       const onKeyDown = (event: KeyboardEvent) => {
         const plain = !event.ctrlKey && !event.altKey && !event.metaKey && !event.shiftKey;
@@ -156,10 +153,10 @@ export function Terminal({ initialEntries, inLevel, onCommand, onOpenSource, ins
         }
         if (event.ctrlKey && event.key.toLowerCase() === 'c') {
           history.reset();
-          if (aiController) {
+          if (commandController) {
             event.preventDefault();
             event.stopImmediatePropagation();
-            aiController.abort();
+            commandController.abort();
             return;
           }
         }
@@ -177,7 +174,6 @@ export function Terminal({ initialEntries, inLevel, onCommand, onOpenSource, ins
         event.preventDefault();
         event.stopImmediatePropagation();
         if (!inputActive) return;
-        if (readAiPrompt(sourceLine)) return;
         const version = revision;
         completionQueue = completionQueue
           .then(() => complete(version))
@@ -257,26 +253,18 @@ export function Terminal({ initialEntries, inLevel, onCommand, onOpenSource, ins
           lastTab = undefined;
           if (controller.signal.aborted) return;
           history.append(input);
-          aiController = readAiPrompt(input) !== undefined ? new AbortController() : undefined;
-          const signal = aiController
-            ? AbortSignal.any([controller.signal, aiController.signal])
-            : controller.signal;
-          let lineOpen = false;
-          function finishLine() {
-            if (lineOpen) readline.write('\r\n');
-          }
+          commandController = new AbortController();
+          const signal = AbortSignal.any([controller.signal, commandController.signal]);
+          let streamed = false;
           let result: EngineReply;
           try {
             result = await execute(input, signal, (chunk) => {
-              if (signal.aborted) return;
-              const text = plainText(chunk);
-              if (!text) return;
-              readline.write(text);
-              lineOpen = !text.endsWith('\r\n');
+              if (controller.signal.aborted) return;
+              streamed = true;
+              readline.write(plainText(chunk));
             });
           } catch (error) {
             if (controller.signal.aborted) return;
-            finishLine();
             readline.println(
               signal.aborted
                 ? '^C'
@@ -284,16 +272,15 @@ export function Terminal({ initialEntries, inLevel, onCommand, onOpenSource, ins
             );
             continue;
           } finally {
-            aiController = undefined;
+            commandController = undefined;
           }
           if (controller.signal.aborted) return;
-          finishLine();
           if (result.clearScreen) {
             history.clear();
             // Clear the viewport and scrollback, then let readline draw a fresh prompt.
             readline.write('\x1b[2J\x1b[3J\x1b[H');
             writeOutput(result.output);
-          } else {
+          } else if (!streamed) {
             writeOutput(result.output);
           }
         }

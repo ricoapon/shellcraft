@@ -2,11 +2,17 @@
 import { GameEngine } from './engine';
 import { CampaignStorage, validateGameSave } from './save';
 import type { GameRequest, GameResponse } from './protocol';
+import { askLocalAi } from './ai/client';
 const storage = new CampaignStorage();
 let engine: GameEngine | undefined,
   canSave = true,
   warning: string | undefined;
 let queue = Promise.resolve();
+const commands = new Map<number, AbortController>();
+const ai = {
+  ask: (prompt: string, terminal: import('../commands/system').CommandTerminal) =>
+    askLocalAi(prompt, terminal.signal, terminal.write),
+};
 let draftSaveTimer: ReturnType<typeof setTimeout> | undefined;
 function post(response: GameResponse) {
   self.postMessage(response);
@@ -33,7 +39,7 @@ async function handle(request: GameRequest) {
           'Could not read your save. Temporary session; the existing record is preserved. Import a backup to recover.';
       }
       engine?.dispose();
-      engine = new GameEngine(saved);
+      engine = new GameEngine(saved, 'world', ai);
       await engine.initialize();
       await persist();
       post({
@@ -61,7 +67,10 @@ async function handle(request: GameRequest) {
       resetTerminal = false;
     switch (request.type) {
       case 'command':
-        reply = await engine.execute(String(request.payload));
+        reply = await engine.execute(String(request.payload), {
+          signal: commands.get(request.id)!.signal,
+          write: (chunk) => post({ id: request.id, ok: true, chunk }),
+        });
         resetTerminal = !!reply.clearScreen;
         break;
       case 'openEditor':
@@ -94,7 +103,7 @@ async function handle(request: GameRequest) {
         return;
       case 'reset': {
         clearTimeout(draftSaveTimer);
-        const replacement = new GameEngine();
+        const replacement = new GameEngine(undefined, 'world', ai);
         await replacement.initialize();
         try {
           await storage.save(replacement.snapshot());
@@ -110,7 +119,7 @@ async function handle(request: GameRequest) {
         return;
       }
       case 'import': {
-        const replacement = new GameEngine(validateGameSave(request.payload));
+        const replacement = new GameEngine(validateGameSave(request.payload), 'world', ai);
         await replacement.initialize();
         engine.dispose();
         engine = replacement;
@@ -139,6 +148,17 @@ async function handle(request: GameRequest) {
     });
   }
 }
-self.onmessage = (event: MessageEvent<GameRequest>) => {
-  queue = queue.then(() => handle(event.data));
+self.onmessage = ({ data }: MessageEvent<GameRequest | { cancel: number }>) => {
+  if ('cancel' in data) {
+    commands.get(data.cancel)?.abort();
+    return;
+  }
+  if (data.type === 'command') commands.set(data.id, new AbortController());
+  queue = queue.then(async () => {
+    try {
+      await handle(data);
+    } finally {
+      commands.delete(data.id);
+    }
+  });
 };

@@ -9,7 +9,7 @@
 | Tab         | Complete one match or extend the shared prefix           |
 | Tab twice   | List ambiguous matches when there is no shared extension |
 | Up / Down   | Browse submitted commands                                |
-| Ctrl+C      | Stop an AI request                                       |
+| Ctrl+C      | Interrupt a running command                              |
 
 Completion runs only when requested. A unique match adds a space, while a directory
 keeps its trailing `/`. Suggestions work at the caret, including quoted paths.
@@ -19,7 +19,7 @@ Reloading clears terminal history. It is never stored in a save.
 
 ## Ask about Shellcraft
 
-Type `ai How do I loop over a list in Shellcraft?` at the terminal prompt.
+Type `ai "How do I loop over a list in Shellcraft?"` at the terminal prompt.
 The first request downloads a local model in browsers with WebGPU and
 16-bit shader support. The terminal shows download progress and when the model
 is ready. The answer appears as it is generated. Ctrl+C stops

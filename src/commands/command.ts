@@ -11,7 +11,6 @@ export interface CommandResult {
   output?: readonly string[];
   clearScreen?: true;
   action?: 'export' | 'import' | 'reset';
-  aiPrompt?: string;
 }
 export interface Command extends Omit<CommandInfo, 'signatures'>, NativeCommand {
   unlocked?(system: CommandSystem): boolean;

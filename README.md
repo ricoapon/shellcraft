@@ -33,7 +33,7 @@ See [language specification](docs/language-spec.md) and `guide` for syntax and s
 
 ## Local AI prototype
 
-Type `ai How do I loop over a list in Shellcraft?` in the browser terminal.
+Type `ai "How do I loop over a list in Shellcraft?"` in the browser terminal.
 WebLLM runs the 4-bit Qwen2.5-Coder 0.5B Instruct model in a Web Worker. The
 first request downloads roughly 290 MB of model files plus the inference
 runtime. WebLLM caches model files in the browser. Use HTTPS or localhost with

@@ -18,7 +18,14 @@ export interface FileSystemApi {
   mkdir(path: string): void;
   remove(path: string): void;
 }
+export interface CommandTerminal {
+  signal: AbortSignal;
+  write(text: string): void;
+}
+
 export interface CommandSystem {
+  terminal: CommandTerminal;
+  ai: { ask(prompt: string, terminal: CommandTerminal): Promise<void> };
   display(value: import('@shellcraft/language').Value): void;
   capabilities: { has(id: string): boolean };
   commands: { list(): readonly CommandInfo[] };

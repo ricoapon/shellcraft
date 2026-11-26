@@ -20,6 +20,7 @@ export interface GameResponse {
   language?: import('@shellcraft/language').LanguageTools;
   id?: number;
   ok: boolean;
+  chunk?: string;
   error?: string;
   warning?: string;
   view?: EngineView;

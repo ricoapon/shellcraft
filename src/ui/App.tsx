@@ -6,7 +6,7 @@ import type { RequestType } from '../game/protocol';
 import type { TranscriptEntry } from '../core/shell';
 import { Terminal } from './Terminal';
 import { WorldMap } from './WorldMap';
-import { askLocalAi } from './ai/client';
+import type { CommandTerminal } from '../commands/system';
 
 const Editor = lazy(() => import('./editor/Editor'));
 
@@ -87,9 +87,9 @@ export function App() {
     };
   }, []);
 
-  async function request(type: RequestType, payload?: unknown) {
+  async function request(type: RequestType, payload?: unknown, terminal?: CommandTerminal) {
     if (!client.current) throw new Error('Workstation is still loading.');
-    return client.current.request(type, payload);
+    return client.current.request(type, payload, terminal);
   }
   function send(type: RequestType, payload?: unknown) {
     void request(type, payload).catch((error) => setFailure(String(error)));
@@ -129,9 +129,8 @@ export function App() {
     write: (text: string) => void,
   ): Promise<EngineReply> {
     setFailure('');
-    const response = await request('command', input);
+    const response = await request('command', input, { signal, write });
     const reply = response.reply!;
-    if (reply.aiPrompt !== undefined) await askLocalAi(reply.aiPrompt, signal, write);
     if (reply.action === 'export') await exportSave();
     if (reply.action === 'import') importInput.current?.click();
     if (

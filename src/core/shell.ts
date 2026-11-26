@@ -1,8 +1,7 @@
 import { CommandRegistry } from '../commands/registry';
 import { commandHelp } from '../commands/command';
-import { ai, readAiPrompt } from '../commands/ai';
 import type { Command, CommandInfo, CommandResult } from '../commands/command';
-import type { CommandSystem } from '../commands/system';
+import type { CommandSystem, CommandTerminal } from '../commands/system';
 import { definitionUsage, LanguageSession } from '@shellcraft/language';
 import { formatValue } from '@shellcraft/language';
 import type { LanguageHost, Value } from '@shellcraft/language';
@@ -27,6 +26,8 @@ export class Shell {
   private values: Value[] = [];
   private length = 0;
   private effects: CommandResult = {};
+  private partial = '';
+  private terminal?: CommandTerminal;
   constructor(
     commands: readonly Command[],
     system: CommandSystem,
@@ -34,8 +35,15 @@ export class Shell {
       throw new Error('Source loading is unavailable.');
     },
   ) {
+    const getSignal = () => this.terminal?.signal ?? system.terminal.signal;
     this.registry = new CommandRegistry(commands, {
       ...system,
+      terminal: {
+        get signal() {
+          return getSignal();
+        },
+        write: (text) => this.write(text),
+      },
       display: (value) => this.display(value),
       commands: { list: () => this.available() },
     });
@@ -54,10 +62,10 @@ export class Shell {
       read,
       display: (value: Value) => this.display(value),
       invoke: async (name, args, type, context) => {
+        this.terminal?.signal.throwIfAborted();
         const result = await this.registry.execute(name, args, type, context);
         if (result.clearScreen) this.effects.clearScreen = true;
         if (result.action) this.effects.action = result.action;
-        if (result.aiPrompt !== undefined) this.effects.aiPrompt = result.aiPrompt;
         for (const line of result.output ?? []) this.print(line);
         return result.value;
       },
@@ -75,27 +83,52 @@ export class Shell {
     ];
   }
   private print(text: string) {
+    this.finishLine();
     if (this.lines.length >= 500 || this.length + text.length > MAX_OUTPUT_LENGTH)
       throw new Error('Output limit reached. Print a summary.');
     this.lines.push(text);
     this.length += text.length;
+    this.terminal?.write(text + '\n');
+  }
+  private write(text: string) {
+    if (this.length + this.partial.length + text.length > MAX_OUTPUT_LENGTH)
+      throw new Error('Output limit reached. Print a summary.');
+    this.partial += text;
+    this.terminal?.write(text);
+  }
+  private finishLine() {
+    if (!this.partial) return;
+    this.lines.push(this.partial.endsWith('\n') ? this.partial.slice(0, -1) : this.partial);
+    this.length += this.partial.length;
+    if (!this.partial.endsWith('\n')) this.terminal?.write('\n');
+    this.partial = '';
   }
   private display(value: Value) {
     this.print(formatValue(value));
     this.values.push(value);
   }
-  async submit(input: string): Promise<CommandResult> {
+  async submit(input: string, terminal?: CommandTerminal): Promise<CommandResult> {
     this.lines = [];
     this.values = [];
     this.length = 0;
     this.effects = {};
+    this.terminal = terminal;
     try {
+      terminal?.signal.throwIfAborted();
       if (input.length > MAX_INPUT_LENGTH) throw new Error('Input exceeds 250 KB.');
-      const prompt = this.registry.has(ai.name) ? readAiPrompt(input) : undefined;
-      await this.language.execute(prompt === undefined ? input : `ai ${JSON.stringify(prompt)}`);
+      await this.language.execute(input);
     } catch (error) {
-      this.effects.error = error instanceof Error ? error.message : String(error);
+      this.effects.error = terminal?.signal.aborted
+        ? '^C'
+        : error instanceof Error
+          ? error.message
+          : String(error);
+      this.finishLine();
       this.lines.push(this.effects.error);
+      terminal?.write(this.effects.error + '\n');
+    } finally {
+      this.finishLine();
+      this.terminal = undefined;
     }
     return { ...this.effects, output: this.lines, values: this.values };
   }

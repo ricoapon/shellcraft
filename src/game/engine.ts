@@ -2,7 +2,7 @@ import { Shell } from '../core/shell';
 import { languageTools } from '@shellcraft/language';
 import { resolvePath } from '../core/path';
 import { builtinCommands, campaignCommands } from '../commands';
-import type { CommandSystem } from '../commands/system';
+import type { CommandSystem, CommandTerminal } from '../commands/system';
 import type { ShellState } from '../core/shell';
 import { SessionFileSystem } from '../core/session-filesystem';
 import { World } from './world';
@@ -33,7 +33,6 @@ export interface EngineReply {
   host: string;
   directory: string;
   action?: 'export' | 'import' | 'reset';
-  aiPrompt?: string;
 }
 export interface EngineView {
   host: string;
@@ -54,6 +53,11 @@ export class GameEngine {
   constructor(
     snapshot?: EngineSnapshot,
     private readonly mode: 'world' | 'campaign' | 'verification' = 'world',
+    private readonly ai: CommandSystem['ai'] = {
+      async ask() {
+        throw new Error('Local AI is available in the browser.');
+      },
+    },
   ) {
     this.world = new World(undefined, snapshot?.world);
     this.campaign = new Campaign(this.world, snapshot?.progress ?? freshProgress());
@@ -100,22 +104,20 @@ export class GameEngine {
       throw new Error('Output limit reached. Print a summary.');
     this.output.push(line);
   }
-  async execute(input: string): Promise<EngineReply> {
+  async execute(input: string, terminal?: CommandTerminal): Promise<EngineReply> {
     this.output = [];
     let values: import('@shellcraft/language').Value[] = [];
     let clearScreen: true | undefined,
       action: EngineReply['action'],
-      aiPrompt: string | undefined,
       errorMessage: string | undefined;
     const { host, directory } = this.location();
     if (!input.trim()) return { output: [], host, directory };
     try {
-      const result = await this.terminal.submit(input);
+      const result = await this.terminal.submit(input, terminal);
       clearScreen = result.clearScreen;
       errorMessage = result.error;
       values = result.values ?? [];
       action = result.action;
-      aiPrompt = result.aiPrompt;
       for (const line of result.output ?? []) this.print(line);
     } catch (error) {
       errorMessage = error instanceof Error ? error.message : String(error);
@@ -149,11 +151,12 @@ export class GameEngine {
       clearScreen,
       ...current,
       action,
-      ...(aiPrompt === undefined ? {} : { aiPrompt }),
     };
   }
   private createCommandSystem(): CommandSystem {
     return {
+      ai: this.ai,
+      terminal: { signal: new AbortController().signal, write: () => {} },
       capabilities: { has: (id) => this.campaign.capabilities().includes(id) },
       commands: { list: () => this.terminal.available() },
       navigation: {
