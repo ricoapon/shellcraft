@@ -56,7 +56,7 @@ it('streams a running command, cancels it, and accepts the next command', async 
     });
   });
 
-  const answer = request('command', 'ai prompt');
+  const answer = request('command', 'ai "How do I loop?"');
   const commandId = id;
   await vi.waitFor(() =>
     expect(responses).toContainEqual({

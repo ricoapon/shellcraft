@@ -8,12 +8,11 @@ export const ai: Command = {
   usage: 'ai <prompt>',
   description: 'Ask a local AI about Shellcraft.',
   details:
-    'Quote multiword questions. The first run shows model download progress in a WebGPU browser. Answers stream into the terminal. Press Ctrl+C to stop.',
+    'Pass one string. Put a literal question in double quotes. The first run shows model download progress in a WebGPU browser. Answers stream into the terminal. Press Ctrl+C to stop.',
   example: 'ai "How do I loop over a list in Shellcraft?"',
   signatures: [
     {
       parameters: [string],
-      bareWords: true,
       parameterDocs: [{ name: 'prompt', description: 'A question about Shellcraft.' }],
       result: nothing,
       terminalOnly: true,
