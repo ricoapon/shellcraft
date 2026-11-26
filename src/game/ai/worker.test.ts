@@ -52,10 +52,10 @@ it('reports download milestones, loading, and readiness before streaming the ans
   await receive(new MessageEvent('message', { data: 'How do I loop?' }));
 
   expect(postMessage.mock.calls.flat()).toEqual([
-    { kind: 'text', text: 'Downloading model weights … 12%\n' },
-    { kind: 'text', text: 'Downloading model weights … 33%\n' },
-    { kind: 'text', text: 'Downloading model weights … 100%\n' },
-    { kind: 'text', text: 'Loading model into WebGPU …\n' },
+    { kind: 'text', text: 'Downloading model weights ... 12%\n' },
+    { kind: 'text', text: 'Downloading model weights ... 33%\n' },
+    { kind: 'text', text: 'Downloading model weights ... 100%\n' },
+    { kind: 'text', text: 'Loading model into WebGPU ...\n' },
     { kind: 'text', text: 'Local AI ready.\n' },
     { kind: 'text', text: 'Use for.' },
     { kind: 'done' },

@@ -174,7 +174,7 @@ export function App() {
             {!view?.settings.editor &&
               (entries === undefined ? (
                 <pre className="loading-message" role="status">
-                  Booting workstation…
+                  Booting workstation...
                 </pre>
               ) : (
                 <Terminal
@@ -201,7 +201,7 @@ export function App() {
                 label="Editor"
                 onClose={() => send('closeEditor')}
               >
-                <Suspense fallback={<pre className="loading-message">Loading Monaco…</pre>}>
+                <Suspense fallback={<pre className="loading-message">Loading Monaco...</pre>}>
                   <Editor
                     key={view.settings.editor.path}
                     file={view.settings.editor}

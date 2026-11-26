@@ -86,7 +86,7 @@ export function commandPage(command: DocumentedCommand, section: 'library' | 'co
       });
       if (signature.rest)
         lines.push(
-          `| ${inline(signature.restName ?? 'args')}… | ${inline(displayType(signature.rest))} | No | Additional positional arguments. |`,
+          `| ${inline(signature.restName ?? 'args')}... | ${inline(displayType(signature.rest))} | No | Additional positional arguments. |`,
         );
       lines.push('');
     }

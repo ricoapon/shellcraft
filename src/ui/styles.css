@@ -187,7 +187,8 @@ pre {
   font-size: 11px;
   min-width: 0;
   overflow: hidden;
-  text-overflow: ellipsis;
+  text-overflow: clip;
+  text-overflow: '...';
   white-space: nowrap;
   color: var(--editor-file);
 }
@@ -211,7 +212,8 @@ pre {
   min-width: 0;
   white-space: nowrap;
   overflow: hidden;
-  text-overflow: ellipsis;
+  text-overflow: clip;
+  text-overflow: '...';
 }
 .vim-status {
   flex: 1;

@@ -35,10 +35,10 @@ self.addEventListener('message', async (event: MessageEvent<string>) => {
             const milestone = Math.floor(percent / 20);
             if (milestone <= downloadMilestone) return;
             downloadMilestone = milestone;
-            post({ kind: 'text', text: 'Downloading model weights … ' + percent + '%\n' });
+            post({ kind: 'text', text: 'Downloading model weights ... ' + percent + '%\n' });
           } else if (text.startsWith('Loading model from cache[') && !loadingWeights) {
             loadingWeights = true;
-            post({ kind: 'text', text: 'Loading model into WebGPU …\n' });
+            post({ kind: 'text', text: 'Loading model into WebGPU ...\n' });
           }
         },
         appConfig: {
