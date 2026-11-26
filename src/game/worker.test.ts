@@ -3,9 +3,13 @@ import { afterAll, expect, it, vi } from 'vitest';
 import Dexie from 'dexie';
 import type { GameRequest, GameResponse, RequestType } from './protocol';
 import { CampaignStorage } from './save';
+import { askLocalAi } from '../commands/ai/client';
+
+vi.mock('../commands/ai/client', () => ({ askLocalAi: vi.fn() }));
+
 const responses: GameResponse[] = [];
 const worker = {
-  onmessage: undefined as undefined | ((event: { data: GameRequest }) => void),
+  onmessage: undefined as undefined | ((event: { data: GameRequest | { cancel: number } }) => void),
   postMessage: (response: GameResponse) => responses.push(response),
 };
 vi.stubGlobal('self', worker);
@@ -41,6 +45,29 @@ it('updates the map without clearing terminal history and restores only durable 
   expect(JSON.stringify(reload.entries)).not.toContain('another-private-command');
   expect((await request('import', { bad: true })).ok).toBe(false);
   expect((await request('command', 'walk left')).ok).toBe(true);
+}, 15000);
+it('streams a running command, cancels it, and accepts the next command', async () => {
+  await import('./worker');
+  await request('init');
+  vi.mocked(askLocalAi).mockImplementationOnce(async (_prompt, signal, write) => {
+    write('Partial answer');
+    await new Promise<void>((_resolve, reject) => {
+      signal.addEventListener('abort', () => reject(signal.reason), { once: true });
+    });
+  });
+
+  const answer = request('command', 'ai prompt');
+  const commandId = id;
+  await vi.waitFor(() =>
+    expect(responses).toContainEqual({
+      id: commandId,
+      ok: true,
+      chunk: 'Partial answer',
+    }),
+  );
+  worker.onmessage!({ data: { cancel: commandId } });
+  expect((await answer).reply?.output).toEqual(['Partial answer', '^C']);
+  expect((await request('command', 'echo "ready"')).reply?.output).toEqual(['ready']);
 }, 15000);
 it('resets durable and live state together, preserving the old game if persistence fails', async () => {
   await import('./worker');

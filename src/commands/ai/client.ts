@@ -8,6 +8,7 @@ export function askLocalAi(
   write: (text: string) => void,
 ): Promise<void> {
   signal.throwIfAborted();
+  if (typeof Worker === 'undefined') throw new Error('Local AI is available in the browser.');
   if (!modelWorker) {
     write('Loading local AI (first use downloads model files). Press Ctrl+C to stop.\n');
     modelWorker = new Worker(new URL('./worker.ts', import.meta.url), { type: 'module' });

@@ -53,11 +53,6 @@ export class GameEngine {
   constructor(
     snapshot?: EngineSnapshot,
     private readonly mode: 'world' | 'campaign' | 'verification' = 'world',
-    private readonly ai: CommandSystem['ai'] = {
-      async ask() {
-        throw new Error('Local AI is available in the browser.');
-      },
-    },
   ) {
     this.world = new World(undefined, snapshot?.world);
     this.campaign = new Campaign(this.world, snapshot?.progress ?? freshProgress());
@@ -155,7 +150,6 @@ export class GameEngine {
   }
   private createCommandSystem(): CommandSystem {
     return {
-      ai: this.ai,
       terminal: { signal: new AbortController().signal, write: () => {} },
       capabilities: { has: (id) => this.campaign.capabilities().includes(id) },
       commands: { list: () => this.terminal.available() },

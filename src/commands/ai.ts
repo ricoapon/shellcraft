@@ -1,5 +1,6 @@
 import { nothing, string } from '@shellcraft/language';
 import { stringArguments, type Command } from './command';
+import { askLocalAi } from './ai/client';
 
 export const ai: Command = {
   name: 'ai',
@@ -22,7 +23,7 @@ export const ai: Command = {
     const [prompt] = stringArguments(args);
     if (!prompt?.trim()) throw new Error('Usage: ' + ai.usage);
     if (prompt.length > 2_000) throw new Error('AI prompts are limited to 2,000 characters.');
-    await system.ai.ask(prompt, system.terminal);
+    await askLocalAi(prompt, system.terminal.signal, system.terminal.write);
     return {};
   },
 };

@@ -1,15 +1,16 @@
-import { expect, it } from 'vitest';
+import { expect, it, vi } from 'vitest';
+import { askLocalAi } from '../commands/ai/client';
 import { GameEngine } from './engine';
 
+vi.mock('../commands/ai/client', () => ({ askLocalAi: vi.fn() }));
+
 it('uses normal command arguments and streams output in command order', async () => {
-  const prompts: string[] = [];
-  const game = new GameEngine(undefined, 'world', {
-    async ask(prompt, terminal) {
-      prompts.push(prompt);
-      terminal.write('A ');
-      terminal.write('reply.\n');
-    },
+  const ask = vi.mocked(askLocalAi);
+  ask.mockImplementation(async (_prompt, _signal, write) => {
+    write('A ');
+    write('reply.\n');
   });
+  const game = new GameEngine();
   const prompt = 'What does "hello" mean?\nWould $greeting work here?';
   const chunks: string[] = [];
   const terminal = {
@@ -22,7 +23,7 @@ it('uses normal command arguments and streams output in command order', async ()
     'echo "before"; ai ' + JSON.stringify(prompt) + '; echo "after"',
     terminal,
   );
-  expect(prompts).toEqual(['prompt', prompt]);
+  expect(ask.mock.calls.map(([question]) => question)).toEqual(['prompt', prompt]);
   expect(result.output).toEqual(['before', 'A reply.', 'after']);
   expect(chunks).toEqual(['before\n', 'A ', 'reply.\n', 'after\n']);
   expect((await game.execute('ai too many')).error).toBeDefined();

@@ -2,17 +2,12 @@
 import { GameEngine } from './engine';
 import { CampaignStorage, validateGameSave } from './save';
 import type { GameRequest, GameResponse } from './protocol';
-import { askLocalAi } from './ai/client';
 const storage = new CampaignStorage();
 let engine: GameEngine | undefined,
   canSave = true,
   warning: string | undefined;
 let queue = Promise.resolve();
 const commands = new Map<number, AbortController>();
-const ai = {
-  ask: (prompt: string, terminal: import('../commands/system').CommandTerminal) =>
-    askLocalAi(prompt, terminal.signal, terminal.write),
-};
 let draftSaveTimer: ReturnType<typeof setTimeout> | undefined;
 function post(response: GameResponse) {
   self.postMessage(response);
@@ -39,7 +34,7 @@ async function handle(request: GameRequest) {
           'Could not read your save. Temporary session; the existing record is preserved. Import a backup to recover.';
       }
       engine?.dispose();
-      engine = new GameEngine(saved, 'world', ai);
+      engine = new GameEngine(saved);
       await engine.initialize();
       await persist();
       post({
@@ -103,7 +98,7 @@ async function handle(request: GameRequest) {
         return;
       case 'reset': {
         clearTimeout(draftSaveTimer);
-        const replacement = new GameEngine(undefined, 'world', ai);
+        const replacement = new GameEngine();
         await replacement.initialize();
         try {
           await storage.save(replacement.snapshot());
@@ -119,7 +114,7 @@ async function handle(request: GameRequest) {
         return;
       }
       case 'import': {
-        const replacement = new GameEngine(validateGameSave(request.payload), 'world', ai);
+        const replacement = new GameEngine(validateGameSave(request.payload));
         await replacement.initialize();
         engine.dispose();
         engine = replacement;

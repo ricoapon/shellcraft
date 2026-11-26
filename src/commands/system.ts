@@ -25,7 +25,6 @@ export interface CommandTerminal {
 
 export interface CommandSystem {
   terminal: CommandTerminal;
-  ai: { ask(prompt: string, terminal: CommandTerminal): Promise<void> };
   display(value: import('@shellcraft/language').Value): void;
   capabilities: { has(id: string): boolean };
   commands: { list(): readonly CommandInfo[] };
